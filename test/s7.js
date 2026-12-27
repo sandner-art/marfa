@@ -1,0 +1,25 @@
+(async()=>{const {open}=require('./shot');const S=(p,n)=>p.screenshot({path:'/tmp/'+n+'.png'});const DB=new Map();
+const mock=()=>{const subs=[];const snap=(id,d)=>({id,exists:d!==undefined&&d!==null,data:()=>d||undefined,metadata:{fromCache:false,hasPendingWrites:false}});const doc=(c,id)=>({id,get:async()=>snap(id,await dbop('get',c+'/'+id)),set:async d=>{if(JSON.stringify(d).length>262144)throw{code:'invalid_argument'};for(const k in d)if(d[k]===undefined)throw{code:'invalid_argument'};await dbop('set',c+'/'+id,d);window.fire()},delete:async()=>{await dbop('del',c+'/'+id)}});window.fire=async()=>{for(const [c,f] of subs){const l=await dbop('list',c);f({docs:l.map(([i,d])=>snap(i,d)),metadata:{fromCache:false,hasPendingWrites:false}})}};
+const db={collection:c=>({doc:id=>doc(c,id),onSnapshot:f=>{subs.push([c,f]);setTimeout(window.fire,50);return()=>{}}})};window.claude={use:async n=>n==='db'?db:n==='user'?{id:async()=>'u1'}:null}};
+const mk=async o=>{const {chromium}=require('playwright-core');return open({...o,init:mock,pre:async ctx=>ctx.exposeFunction('dbop',(op,p,d)=>{if(op==='get')return DB.get(p)??null;if(op==='set')DB.set(p,d);if(op==='del')DB.delete(p);if(op==='list')return [...DB].filter(([k])=>k.startsWith(p+'/')&&k.slice(p.length+1).indexOf('/')<0).map(([k,v])=>[k.slice(p.length+1),v])})})};
+const p=await mk({});const P=q=>p.evaluate(q=>marfaState.view.project(q),q),sel=()=>p.evaluate(()=>JSON.stringify([marfaState.multi,marfaState.sel])),J=x=>console.log(x);
+await S(p,'a');await p.click('#bProj');await p.waitForTimeout(200);await p.click('#shB >> text=New project');await p.waitForTimeout(200);await S(p,'b');await p.click('#sheet >> text=Pebble');await p.waitForTimeout(500);
+// multi by button, slide
+J('pre '+await sel());await p.click('#multi');J('on '+await sel());const c=await P([.35,.1,.6]);await p.touch([[[c[0]-60,c[1]]],[[c[0]+80,c[1]+10]]],14);J('paint '+await sel());await p.touch([[[c[0]+70,c[1]+75]]]);J('tap add '+await sel());await S(p,'c');
+const n0=await p.evaluate(()=>marfaState.sel.faces.length);await p.touch([[[c[0]-60,c[1]]],[[c[0]-10,c[1]]]],8);J('erase '+n0+' -> '+await p.evaluate(()=>marfaState.sel.faces.length));
+await p.click('text=Extrude');const kb=await p.evaluate(()=>{const m=new DOMMatrix(getComputedStyle(document.querySelector('#knob')).transform);return[m.e,m.f]});await p.touch([[kb],[[kb[0]+20,kb[1]+60]]]);J('extruded '+await p.evaluate(()=>JSON.stringify([marfaState.hist.at(-1).op,marfaState.doc.parts[0].F.length])));await S(p,'d');
+await p.click('#multi');await p.click('text=Shape');await p.touch([[[20,300]]]);J('cleared '+await sel());
+// hold then slide
+await p.cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:c[0]-40,y:c[1]-60,id:0}]});await p.waitForTimeout(600);for(let i=0;i<12;i++){await p.cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:c[0]-40+i*8,y:c[1]-60,id:0}]});await p.waitForTimeout(16)}await p.cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await p.waitForTimeout(100);J('hold '+await sel());await p.click('#multi');
+// drag gizmo
+const y0=await p.evaluate(()=>marfaState.view.o.yaw);await p.touch([[[350,100]],[[310,100]]]);J('gizmo '+y0+' '+await p.evaluate(()=>marfaState.view.o.yaw));
+await p.click('#bProj');await p.waitForTimeout(500);await p.click('#shB >> text=New project');await p.click('#sheet >> text=Vase');await p.waitForTimeout(1500);await p.click('#bProj');await p.waitForTimeout(700);await S(p,'e');J('list '+await p.evaluate(()=>marfaState.store.list().map(m=>m.name+':'+m.thumb.length+':'+m.dirty)));
+await p.click('.card:not(.on) >> nth=0');await p.waitForTimeout(500);J('opened '+await p.evaluate(()=>marfaState.proj.name+marfaState.doc.parts[0].F.length));
+await p.waitForTimeout(6500);J('cloud '+[...DB].map(([k,v])=>k+(v.t?':'+v.t.length:'')).join(' | '));
+// device two
+const q=await mk({desk:1});await q.waitForTimeout(600);await q.click('#bProj');await q.waitForTimeout(300);await S(q,'f');J('dev2 '+await q.evaluate(()=>marfaState.store.list().map(m=>m.name)));await q.click('.card >> text=Project 1');await q.waitForTimeout(500);J('dev2 open '+await q.evaluate(()=>marfaState.proj.name+marfaState.doc.parts[0].F.length));
+// conflict: both edit
+await q.evaluate(()=>marfa.run([{op:'add',shape:'box',name:'Dev2'}]));await q.waitForTimeout(7000);await p.evaluate(()=>marfa.run([{op:'add',shape:'box',name:'Dev1'}]));await p.waitForTimeout(8500);J('fork '+await p.evaluate(()=>[marfaState.proj.name,...marfaState.store.list().map(m=>m.name)]));
+await p.reload();await p.waitForFunction(()=>window.marfaState&&marfaState.view&&!document.querySelector('#boot'));J('reload '+await p.evaluate(()=>[marfaState.proj.name,marfaState.doc.parts.map(x=>x.name)]));
+await p.click('#bProj');await p.waitForTimeout(300);await p.click('.card.on .more');await p.click('text=Delete');await p.click('text=Tap again');await p.waitForTimeout(1500);J('deleted '+await p.evaluate(()=>[marfaState.proj.name,...marfaState.store.list().map(m=>m.name)]));
+J('errs '+p.errs+q.errs);await p.shut();await q.shut()})()

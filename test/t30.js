@@ -1,0 +1,26 @@
+/* whole-model weathering, seams with bolts baked along any outline, plates on curved bodies, and the look in the design step */
+const D=__dirname+'/../app/';for(const n of ['core','solid','boolean','graft','relations','dims','recipes','design','game','joins','rig','mech','decals','export','bake','language'])require(D+n+'.js');
+let bad=0;const ok=(n,v,x='')=>{console.log((v?'ok   ':'FAIL ')+n,x);if(!v)bad++};const C=Core,run=(d,l)=>l.reduce((d,c)=>C.apply(d,c).doc,d),fails=(d,c)=>{try{C.apply(d,c);return ''}catch(e){return e.message}};
+let d=run(C.newDoc(),[{op:'add',shape:'sphere',name:'Ball',size:[2,2,2],at:[0,1.2,0]},{op:'add',shape:'cylinder',name:'Leg',size:[.8,2,.8],at:[2,1,0]},{op:'add',shape:'box',name:'Lamp',size:[.3,.3,.3],at:[-2,1,0]}]);
+/* plates */
+const far=(p,q)=>{const a=C.evaluate(p,2).pos;return a};
+d=run(d,[{op:'add',shape:'plate',name:'Cover',on:'Ball',at:[.3,1.6,.9],size:[.8,.5],depth:.06}]);const pl=d.parts[3];ok('plate is all quads and closed',pl.F.every(f=>f.length===4)&&C.isClosed(pl.F||pl));
+{const {pos}=C.evaluate(pl,3);let lo=9,hi=0;for(let i=0;i<pos.length;i+=3){const r=Math.hypot(pos[i],pos[i+1]-1.2,pos[i+2]);lo=Math.min(lo,r);hi=Math.max(hi,r)}ok('it follows the ball with even thickness',lo>.975&&hi<1.055&&hi>1.04,[lo.toFixed(3),hi.toFixed(3)].join(' '))}
+ok('a plate wider than its side is refused',/larger than the side/.test(fails(d,{op:'add',shape:'plate',on:'Leg',at:[2,1,.4],size:[2,1]})),fails(d,{op:'add',shape:'plate',on:'Leg',at:[2,1,.4],size:[2,1]}));
+ok('a plate needs a part',/"on"/.test(fails(d,{op:'add',shape:'plate',at:[0,0,0]})));
+const hol=run(d,[{op:'add',shape:'plate',name:'Brow',on:'Ball',at:[0,1.95,.75],outline:[[-.7,-.2],[-.45,-.2],[-.35,-.05],[.35,-.05],[.45,-.2],[.7,-.2],[.6,.25],[-.6,.25]],depth:.07}]).parts[4];ok('a hollow outline works too',hol.F.every(f=>f.length===4)&&C.isClosed(hol.F||hol),hol.F.length+' faces');
+/* material for many parts, details that keep face colors */
+d=run(d,[{op:'material',parts:['Ball','Leg','Cover'],finish:'paint',color:'#667755'},{op:'material',part:'Lamp',finish:'metal'},{op:'material',part:'Lamp',faces:'+z',finish:'glow',color:'#ffcc66'}]);ok('one command colors three parts',d.parts.filter(p=>p.color==='#667755').length===3);
+d=run(d,[{op:'material',parts:'all',rim:'bolts'}]);ok('a detail for all keeps the colors of single faces',Game.mats(d.parts[2]).l.length===2&&Game.mats(d.parts[2]).l[1].finish==='glow'&&d.parts.every(p=>p.mat.detail.rim==='bolts'));
+/* weather */
+const w=run(d,[{op:'weather',level:'worn'}]),W=w.parts.map(p=>p.mat.detail);ok('weather reaches every part, a little different each',W.every(x=>x.wear>.2)&&new Set(W.map(x=>x.wear)).size>2,W.map(x=>x.wear).join(' '));ok('it keeps the seams, and light stays clean',W.every(x=>x.rim==='bolts')&&Game.mats(w.parts[2]).l[1].detail.dirt===0);
+const n=run(w,[{op:'weather',level:'new'}]).parts[0].mat.detail;ok('new is clean',n.wear===0&&n.dirt===0&&n.rust===0);ok('one value can be fixed, parts limited',(x=>x.parts[0].mat.detail.rust===0&&x.parts[1].mat.detail.rust===W[1].rust)(run(w,[{op:'weather',level:'battle',rust:0,parts:['Ball']}])));ok('unknown level refused',/battle/.test(fails(d,{op:'weather',level:'ancient'})));
+/* seams in the bake: a box face has a dark line at an even distance from its border */
+const b=run(C.newDoc(),[{op:'add',shape:'box',name:'Box',size:[1,1,1],at:[0,.5,0],sharp:10},{op:'material',part:'Box',finish:'plastic',color:'#808080',wear:0,dirt:0}]),dark=r=>{let k=0;for(let i=0;i<r.color.length;i+=4)if(r.color[i]<75)k++;return k},b0=dark(Bake.bake(b,{px:512,rays:0})),b1=dark(Bake.bake(run(b,[{op:'material',part:'Box',rim:'line'}]),{px:1024,rays:0})),b2=dark(Bake.bake(run(b,[{op:'material',part:'Box',rim:'bolts'}]),{px:1024,rays:0}));ok('seam and bolts are drawn',b0===0&&b1>500&&b2>b1,[b0,b1,b2].join(' '));
+const s0=run(C.newDoc(),[{op:'add',shape:'sphere',name:'S'},{op:'material',part:'S',finish:'plastic',color:'#808080',wear:0,dirt:0,rim:'bolts'}]);ok('a ball gets none',dark(Bake.bake(s0,{px:256,rays:0}))===0);
+/* saving */
+const back=C.load(JSON.parse(JSON.stringify(C.save(w))));ok('all of it is saved',back.parts[0].mat.detail.rim==='bolts'&&back.parts[1].mat.detail.wear===W[1].wear);
+/* the look in the design */
+let g=run(C.newDoc(),[{op:'design',mm:1000,purpose:'walks',style:'olive paint, bare steel, one orange accent, worn',jobs:[{name:'Body',does:'holds all',at:[0,2,0],size:[1,1,1],form:'round shell, flatter in front',layers:['frame','plates'],edges:'broad chamfers',material:'olive paint'},{name:'Leg',does:'stands',on:'Body',where:'bottom',at:[0,1,0],size:[.3,1,.3]}]}]);const t=Language.describe(g,null);ok('look and style are told',/Style of the whole: olive/.test(t)&&/look: form: round shell.*layers: frame, plates/.test(t));
+g=C.load(JSON.parse(JSON.stringify(C.save(g))));ok('and saved',g.design.style&&g.design.jobs[0].form&&!g.design.jobs[1].form);g=run(g,[{op:'swap',job:'Body',shape:'sphere'},{op:'design',stage:'detail'}]);ok('a layered job that is one plain part is named',Design.check(g).some(x=>/should have layers/.test(x.text)&&!x.bad),Design.check(g).map(x=>x.text).join(' | ').slice(0,160));
+console.log(bad?bad+' FAILED':'all ok');process.exit(bad?1:0);

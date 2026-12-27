@@ -1,0 +1,17 @@
+{
+  "name": "marfa",
+  "version": "0.16.0",
+  "private": true,
+  "description": "Touch-first 3D surface modeler for the browser, with a command language for language models",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node test/run.js geometry",
+    "test:page": "node test/run.js page"
+  },
+  "devDependencies": {
+    "gltf-validator": "2.0.0-dev.3.10",
+    "playwright-core": "^1.60.0",
+    "three": "^0.160.0"
+  }
+}
