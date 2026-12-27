@@ -1,0 +1,3 @@
+const C=require('../app/core.js'),X=require('../app/export.js'),S=require('../app/samples.js'),fs=require('fs');const out={};const docs={};
+for(const k in S)docs[k.split(' ')[0]]=C.run(C.newDoc(),S[k]).doc;docs.L=C.run(C.newDoc(),[{op:'add',shape:'slab',outline:[[0,0],[2,0],[2,1],[1,1],[1,2],[0,2]]}]).doc;
+for(const k in docs){const t=Date.now(),s=X.step(docs[k],100,k);fs.writeFileSync('/tmp/'+k+'.step',s.text);let v=0;for(const p of docs[k].parts){const {t:tt,pos}=C.evaluate(p,4);const f=[];for(let i=0;i<tt.last.fv.length;i+=4)f.push([...tt.last.fv.subarray(i,i+4)]);v+=C.volume(pos,f)*1e6}out[k]=v;console.log(k,JSON.stringify(s.stats),Date.now()-t,'ms')}fs.writeFileSync('/tmp/vols.json',JSON.stringify(out))

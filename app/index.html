@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Marfa modeler</title>
+<meta name="claude:search" content="Marfa is a touch-first 3D surface modeler that runs in the browser. Tap a face, edge or corner and drag it, slide to select many faces, keep several projects, give vases, cases and plates a constant wall, join and cut parts, sculpt with brushes, draw tubes, spun shapes and slabs with a finger, or ask Claude to model with commands. It shows a grey studio viewport with a bottom tool dock, and exports all-quad game meshes with LODs and UVs, plus NURBS STEP files for CAD. Similar to Plasticity, Shapr3D and SubD modelers.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="gl" aria-label="3D view"></canvas>
+<svg id="ov" aria-hidden="true"></svg>
+<div id="knob" hidden><svg viewBox="0 0 24 24"><path d=""/></svg></div>
+<div id="joints"></div>
+<div id="ring" hidden></div><output id="hud" hidden></output>
+
+<header id="top">
+  <button id="bProj" class="name" aria-haspopup="true" aria-label="Projects"><svg viewBox="0 0 24 24"><path d="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v5H4zM14 15h6v5h-6z"/></svg><b id="pname">Marfa</b></button>
+  <span class="sp"></span>
+  <button id="bUndo" class="ic" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button>
+  <button id="bRedo" class="ic" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button>
+  <button id="bView" class="ic" aria-label="View options" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button id="bPlay" class="ic" aria-label="Motion and joints" aria-haspopup="true" hidden><svg viewBox="0 0 24 24"><path d="M7 4.500v15L19.500 12z"/></svg></button>
+  <button id="bParts" class="ic" aria-label="Parts" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/></svg></button>
+  <button id="bExport" class="ic solid" aria-label="Export"><svg viewBox="0 0 24 24"><path d="M12 15.500v-12M7.500 8 12 3.500l4.500 4.500M4 14.500v6h16v-6"/></svg></button>
+</header>
+<svg id="gizmo" viewBox="-36 -36 72 72" aria-label="Snap the view to an axis"></svg>
+
+<div id="stack">
+  <p id="hint" role="status"></p><div id="bar"><div id="level" role="group" aria-label="What a tap picks"><button data-l="face">Faces</button><button data-l="part">Parts</button></div><button id="multi" aria-pressed="false"></button></div>
+  <section id="ctx" aria-label="Tool options"></section>
+  <nav id="dock" aria-label="Tools">
+    <button data-m="shape"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg>Shape</button>
+    <button data-m="sculpt"><svg viewBox="0 0 24 24"><path d="M3 17c3 0 4-9 9-9s6 9 9 9M12 3v5m-2-2 2 2 2-2" transform="rotate(180 12 12)"/></svg>Sculpt</button>
+    <button data-m="draw"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>Draw</button>
+    <button data-m="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+    <button data-m="ask"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Ask</button>
+  </nav>
+</div>
+
+<section id="play" hidden aria-label="Steps of the build"></section>
+
+<section id="ask" class="panel" hidden aria-label="Ask a model to build">
+  <header><h2>Ask</h2><button class="ic" id="bLog" aria-label="Log of requests and answers" title="Log"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.2v.6"/></svg></button><button class="ic" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div id="log"></div>
+  <div id="plan" hidden></div>
+  <div id="ideas"></div>
+  <div id="refs" hidden></div>
+  <form id="askF"><button type="button" class="ic" id="addRef" aria-label="Add reference pictures" title="Add reference pictures"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l4.500-4.500 4 4 2.500-2.500 5 5"/><circle cx="15.500" cy="9" r="1.500"/></svg></button><textarea id="askI" rows="2" placeholder="Describe a shape or a change" aria-label="Your request"></textarea><button class="solid" id="askGo">Build</button></form>
+  <details id="other"><summary>Use another model or a script</summary>
+    <p>Copy the brief into any chat model, then paste its answer here. The box also takes commands you write yourself.</p>
+    <div class="row"><button id="cpBrief">Copy brief</button><button id="cpHist">Copy history</button></div>
+    <textarea id="scr" rows="5" spellcheck="false" aria-label="Commands to run" placeholder='[{"op":"add","shape":"box","size":[2,1,1]}]'></textarea>
+    <button id="runScr">Run commands</button>
+  </details>
+</section>
+
+<section id="sheet" class="panel" hidden><header><h2 id="shT"></h2><button class="ic" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><div id="shB"></div></section>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<input type="file" id="refFile" accept="image/*" multiple hidden>
+<div id="bake" role="status" hidden></div>
+<div id="toast" role="alert" hidden></div>
+<div id="boot">Loading the 3D view</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="version.js"></script><script src="core.js"></script><script src="solid.js"></script><script src="boolean.js"></script><script src="graft.js"></script><script src="relations.js"></script><script src="dims.js"></script><script src="recipes.js"></script><script src="design.js"></script><script src="game.js"></script>
+<script src="joins.js"></script><script src="rig.js"></script><script src="mech.js"></script><script src="decals.js"></script><script src="curved.js"></script><script src="recess.js"></script><script src="print.js"></script><script src="lames.js"></script><script src="export.js"></script><script src="bake.js"></script><script src="outline.js"></script><script src="language.js"></script><script src="samples.js"></script><script src="store.js"></script><script src="log.js"></script><script src="refs.js"></script><script src="view.js"></script><script src="app.js"></script>
+</body></html>

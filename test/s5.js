@@ -1,0 +1,13 @@
+(async()=>{const {open}=require('./shot');const S=(p,n)=>p.screenshot({path:'/tmp/'+n+'.png'});
+const A=async()=>{const p=await open();await p.click('#bProj');await p.click('#shB >> text=New project');await p.click('#sheet >> text=Block');await p.waitForTimeout(500);const P=q=>p.evaluate(q=>marfaState.view.project(q),q),sel=()=>p.evaluate(()=>JSON.stringify(marfaState.sel));
+const t=await P([.1,.5,.05]);await p.touch([[t]]);await p.click('text=Hole');await p.waitForTimeout(300);await S(p,'a');const q=await P([-.3,0,.6]);await p.touch([[q]]);console.log(await sel());await p.click('text=Inset');await p.touch([[q],[[q[0]+30,q[1]]]]);await p.click('text=Extrude');await p.fill('#num','-12');await p.press('#num','Enter');await p.waitForTimeout(300);console.log(await sel(),await p.evaluate(()=>JSON.stringify(marfaState.hist.slice(-2))));await S(p,'b');
+await p.touch([[q]]);await p.touch([[q]]);console.log((await sel()).slice(0,60));await S(p,'c');const kb=await p.evaluate(()=>{const m=new DOMMatrix(getComputedStyle(document.querySelector('#knob')).transform);return[m.e,m.f]});await p.touch([[kb],[[kb[0],kb[1]-60]]]);console.log(await p.evaluate(()=>JSON.stringify(marfaState.hist.at(-1))));
+console.log('errs',p.errs);await p.shut()};
+const B=async()=>{const p=await open({vp:{width:1024,height:768},dpr:1});const r=await p.evaluate(()=>marfa.run([{op:'new'},
+{op:'add',shape:'loft',name:'Shell',color:'#ece9e2',segs:12,sections:[{at:[0,-.75,-.05],w:1.1,h:1.25,square:.2},{at:[0,-.35,0],w:1.35,h:1.6,square:.25},{at:[0,.2,0],w:1.45,h:1.75,square:.15},{at:[0,.65,-.08],w:1.05,h:1.3},{at:[0,.86,-.12],w:.45,h:.6}],sharp:0},
+{op:'inset',faces:{dir:'+z',within:{min:[-1,-.4,0],max:[1,.45,2]},cone:.5},amount:.06,sharp:3},{op:'extrude',faces:'last',amount:-.06,sharp:2},
+{op:'add',shape:'loft',name:'Visor',color:'#2e3033',sections:[{at:[0,-.3,.12],w:1.12,h:1.3,square:.2},{at:[0,-.05,.12],w:1.25,h:1.42,square:.2},{at:[0,.25,.1],w:1.2,h:1.36}]},
+{op:'add',shape:'cylinder',name:'Ear',axis:'x',at:[.72,-.1,-.1],size:[.5,.16,.5],color:'cadmium',sharp:2},{op:'inset',faces:'+x',amount:.08,round:true,sharp:3},{op:'extrude',faces:'last',amount:-.05},{op:'mirror',name:'Ear left'},
+{op:'add',shape:'sweep',name:'Crest',color:'cadmium',points:[[0,.35,.78],[0,.72,.5],[0,.92,-.05],[0,.7,-.62]],radius:[.05,.08,.09,.05],flat:1.3},
+{op:'add',shape:'slab',name:'Chin vent',color:'#2e3033',outline:[[-.3,0],[.3,0],[.22,.16],[-.22,.16]],depth:.2,at:[0,-.62,.62]}]));console.log(JSON.stringify(r.errors),r.scene.slice(0,300));await p.waitForTimeout(500);await p.click('[data-m=sculpt]');await p.waitForTimeout(500);await S(p,'d');await p.shut()};
+await Promise.all([A(),B()])})()

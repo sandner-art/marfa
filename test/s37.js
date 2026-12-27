@@ -1,0 +1,11 @@
+/* the pattern panel: a pattern from the picked part, shown at once, changed, removed */
+const {open}=require('./shot');let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'BAD ',n,v?'':x)};
+(async()=>{const p=await open({desk:true});p.setDefaultTimeout(60000);const click=t=>p.evaluate(t=>{const b=[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&b.textContent.trim()===t).pop();if(!b)throw new Error('no button '+t);b.click()},t),pr=()=>p.evaluate(()=>Prints.sets(marfaState.doc.parts[0]).map(s=>s.print));
+await p.evaluate(()=>marfa.run([{op:'new'},{op:'add',shape:'sphere',name:'Ball',size:1,at:[0,.5,0],color:'#f1e4c3'}]));await p.waitForTimeout(800);
+await p.evaluate(()=>{marfaState.sel={part:marfaState.doc.parts[0].id,whole:true}});await click('Pattern');await click('Stripes');let l=await pr();ok('a tap paints stripes',l.length===1&&l[0].pattern==='stripes',JSON.stringify(l));
+ok('and shows them',await p.evaluate(()=>marfaState.view.mode==='detail'));await click('Add color');l=await pr();ok('a second color',l[0].colors.length===2);
+await p.evaluate(()=>{const i=document.querySelector('#sheet input[aria-label=Count]');i.value=6;i.dispatchEvent(new Event('change'))});l=await pr();ok('the count',l[0].count===6);
+ok('no word null among the buttons',!await p.evaluate(()=>/null/.test(document.querySelector('#stack').innerText)));await p.waitForFunction(()=>marfaState.view.baked&&marfaState.view.baked.px>=1024&&document.querySelector('#bake').hidden);await p.waitForTimeout(500);await p.screenshot({path:'/tmp/s37.png'});
+await click('Add another');l=await pr();ok('a second pattern on top',l.length===2);await click('Remove');await click('Remove');l=await pr();ok('removed',l.length===0);
+await p.evaluate(()=>{marfaState.view.mode='solid';[...document.querySelectorAll('[data-m=add]')][0].click()});await p.waitForTimeout(300);await click('Lames');const n=await p.evaluate(()=>marfaState.doc.parts.map(q=>q.name));ok('layered plates from the Add panel',n.length===6&&n[5]==='Lames 5',n.join());await p.waitForTimeout(500);await p.screenshot({path:'/tmp/s37b.png'});
+await p.context().browser().close();console.log(bad?bad+' FAILED':'all fine');process.exit(bad?1:0)})().catch(e=>{console.log('BAD',e.message);process.exit(1)});

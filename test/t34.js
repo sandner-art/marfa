@@ -1,0 +1,7 @@
+/* a part that reaches deep into a much larger one still has a place, and the scene can be described */
+const D = __dirname + '/../app/', assert = require('assert'), fs = require('fs'); for (const n of ['core', 'solid', 'boolean', 'graft', 'relations', 'dims', 'recipes', 'design', 'game', 'joins', 'rig', 'mech', 'decals', 'export', 'bake', 'language']) require(D + n + '.js');
+const C = Core, far = [], none = l => l.filter(x => !x.at || !x.at.every(Number.isFinite));
+let hits = 0; for (const z of [2, 2.5, 3, 4]) for (const w of [.3, 1, 2]) for (const s of [0, 10]) { const d = C.run(C.newDoc(), [{ op: 'add', shape: 'box', name: 'Block', size: [4, 4, 4], at: [0, 2, 0], sharp: 10 }, { op: 'add', shape: 'box', name: 'Rod', size: [w, w, 2 * z], at: [0, 2, z], sharp: s }]).doc, l = Relations.relations(d).links; assert(l.length, 'linked'); assert.deepStrictEqual(none(l), []); assert(Language.describe(d, null).includes('Rod')); hits++; }
+/* the pair itself, with a small reach, as in a large scene */
+{ const d = C.run(C.newDoc(), [{ op: 'add', shape: 'box', name: 'Block', size: [4, 4, 4], at: [0, 2, 0], sharp: 10 }, { op: 'add', shape: 'box', name: 'Rod', size: [1, 1, 20], at: [0, 2, 10.13], sharp: 10 }]).doc, r = Relations.pair(d.parts[0], d.parts[1], .01); assert(r && r.at && r.at.every(Number.isFinite)); assert(Math.abs(r.at[0]) < .6 && r.at[2] > -.1 && r.at[2] < 2.1, r.at.join()); }
+console.log('ok', hits + 1, 'checks passed');
