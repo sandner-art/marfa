@@ -358,7 +358,7 @@ const OPS = {
     return { faces: out };
   },
   detail(p) { if (p.F.length > 6000) fail('This part already has a very dense cage'); densify(p); return {}; },
-  sculpt(p, c, x) { let ps = c.path || (c.at ? [c.at] : fail('sculpt needs at or path')); const lv0 = limitVerts(p), st = sculptStart(p, c, x.sym, lv0); for (const q of ps) sculptDab(p, c, vec(q), x.sym, st); return x.keep(); },
+  sculpt(p, c, x) { let ps = c.path || (c.at ? [c.at] : fail('sculpt needs at or path')); const lv0 = limitVerts(p), st = sculptStart(p, c, x.sym, lv0), line = strokeOf(p, ps, c); if (line) sculptDab(p, c, line, x.sym, st); else for (const q of ps) sculptDab(p, c, vec(q), x.sym, st); return x.keep(); },
   quads(p) { if (p.F.every(f => f.length === 4)) fail('Every face is already a quad'); densify(p); return {}; }
 };
 const NOTOPO = new Set(['push', 'move', 'scale', 'rotate', 'sharpen', 'sculpt']);
@@ -627,6 +627,12 @@ function sculptStart(p, c, sym, lim) {
   return st;
 }
 function weights(S, at, r) { const w = []; let bi = -1, bd = Infinity; for (let i = 0; i < S.length; i += 3) { const d = Math.hypot(S[i] - at[0], S[i + 1] - at[1], S[i + 2] - at[2]); if (d < bd) { bd = d; bi = i / 3; } if (d < r) { const t = 1 - d * d / (r * r); w.push([i / 3, t * t]); } } if (!w.length && bi >= 0) w.push([bi, .8]); return w; }
+/* points of a path that lie further apart than the brush is wide are one line on the surface, pressed once and equally deep all along; a stroke by hand comes as many close points, each a dab */
+function strokeOf(p, ps, c) {
+  if (!c.path || c.dabs || ps.length < 2 || c.brush === 'grab') return null; const r = num(c.radius, .4), P = ps.map(q => vec(q)), n = P.length, gap = P.slice(1).map((q, i) => V.dist(P[i], q)).sort((a, b) => a - b); if (gap[(n - 1) >> 1] < .5 * r) return null; const D = root.Decals, o = [], step = Math.max(r / 4, gap.reduce((a, b) => a + b, 0) / 240);
+  for (let i = 0; i + 1 < n; i++) { const b = P[i], d = P[i + 1], a = i ? P[i - 1] : V.sub(V.mul(b, 2), d), e = i + 2 < n ? P[i + 2] : V.sub(V.mul(d, 2), b), A = V.dist(a, b) || 1e-9, B = V.dist(b, d) || 1e-9, E = V.dist(d, e) || 1e-9, t0 = V.mul(V.add(V.mul(V.sub(b, a), B / A), V.mul(V.sub(d, b), A / B)), B / (A + B)), t1 = V.mul(V.add(V.mul(V.sub(d, b), E / B), V.mul(V.sub(e, d), B / E)), B / (B + E)), k = Math.max(1, Math.round(B / step)); for (let j = 0; j < k + (i + 2 === n ? 1 : 0); j++) { const t = j / k, u = t * t, v = u * t; o.push([0, 1, 2].map(z => (2 * v - 3 * u + 1) * b[z] + (v - 2 * u + t) * t0[z] + (3 * u - 2 * v) * d[z] + (v - u) * t1[z])); } }
+  const was = { ...p, P: p.P.slice() }; return D ? o.map(q => { const s = D.touch(was, q).p; return V.dist(s, q) < 2 * r ? s : q; }) : o;
+}
 function sculptDab(p, c, at, sym, st) {
   const r = num(c.radius, .4), a = num(c.amount, .05), B = c.brush || 'draw', P = p.P, S = st.surf;
   if (!['draw', 'inflate', 'smooth', 'flatten', 'pinch', 'grab'].includes(B)) fail('Unknown brush ' + B);
@@ -644,7 +650,7 @@ function sculptDab(p, c, at, sym, st) {
       const o = D.get(v); if (!o || o[1] < k - 1e-9) D.set(v, [d, k]); else if (Math.abs(o[1] - k) < 1e-9) D.set(v, [V.mul(V.add(o[0], d), .5), k]);
     }
   };
-  one(at, false); if (sym) one([-at[0], at[1], at[2]], true);
+  for (const q of Array.isArray(at[0]) ? at : [at]) { one(q, false); if (sym) one([-q[0], q[1], q[2]], true); }
   D.forEach(([d], v) => { for (let i = 0; i < 3; i++) { if (sym && !i && Math.abs(P[3 * v]) < 1e-5) continue; P[3 * v + i] += d[i]; S[3 * v + i] += d[i]; } });
 }
 
@@ -728,8 +734,8 @@ const SHAPES = {
   },
   /* closed outline [[x,y],...] given thickness along z */
   slab(c) {
-    let o = (c.outline || fail('slab needs an outline')).map(q => [num(q[0]), num(q[1])]); if (V.dist([...o[0], 0], [...o[o.length - 1], 0]) < 1e-4) o.pop(); if (o.length < 3) fail('slab needs at least three points'); let A = 0; o.forEach((q, i) => { const r = o[(i + 1) % o.length]; A += q[0] * r[1] - r[0] * q[1]; }); if (A < 0) o.reverse(); if (Math.abs(A) < 1e-5) fail('The outline has no area');
-    if (c.smooth) { const q = o, m = q.length; o = q.flatMap((b, i) => { const a = q[(i + m - 1) % m], d = q[(i + 1) % m], e = q[(i + 2) % m], l = (x, y) => Math.max(1e-9, Math.hypot(y[0] - x[0], y[1] - x[1])), A = l(a, b), B = l(b, d), D = l(d, e), t0 = [0, 1].map(k => ((b[k] - a[k]) * B / A + (d[k] - b[k]) * A / B) * B / (A + B)), t1 = [0, 1].map(k => ((d[k] - b[k]) * D / B + (e[k] - d[k]) * B / D) * B / (B + D)); return Array.from({ length: 8 }, (_, j) => { const t = j / 8, u = t * t, v = u * t; return [0, 1].map(k => (2 * v - 3 * u + 1) * b[k] + (v - 2 * u + t) * t0[k] + (3 * u - 2 * v) * d[k] + (v - u) * t1[k]); }); }); c = { ...c, segs: c.segs === undefined ? 24 : c.segs, smooth: false, outline: o }; } /* the points joined by one smooth line, without corners */
+    if (c.smooth && c.holes && c.holes.length === 1) { const p = frameOf(c); if (p) return p; } let o = (c.outline || fail('slab needs an outline')).map(q => [num(q[0]), num(q[1])]); if (V.dist([...o[0], 0], [...o[o.length - 1], 0]) < 1e-4) o.pop(); if (o.length < 3) fail('slab needs at least three points'); let A = 0; o.forEach((q, i) => { const r = o[(i + 1) % o.length]; A += q[0] * r[1] - r[0] * q[1]; }); if (A < 0) o.reverse(); if (Math.abs(A) < 1e-5) fail('The outline has no area');
+    if (c.smooth) { const q = o; o = smoothLine(q); c = { ...c, segs: c.segs === undefined ? 24 : c.segs, smooth: false, outline: o }; } /* the points joined by one smooth line, without corners */
     const n = o.length, L = [0], turn = i => { const a = o[(i + n - 1) % n], b = o[i], d = o[(i + 1) % n]; return Math.abs(Math.atan2((b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0]), (b[0] - a[0]) * (d[0] - b[0]) + (b[1] - a[1]) * (d[1] - b[1]))); };
     for (let i = 0; i < n; i++) L.push(L[i] + Math.hypot(o[(i + 1) % n][0] - o[i][0], o[(i + 1) % n][1] - o[i][1])); const tot = L[n], at = s => { s = ((s % tot) + tot) % tot; let i = 0; while (i < n - 1 && L[i + 1] < s) i++; const t = (s - L[i]) / (L[i + 1] - L[i] || 1), a = o[i], b = o[(i + 1) % n]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
     // hard corners first, then share the remaining points between them by length
@@ -804,6 +810,17 @@ function fillRow(fixed, holes) {
     const left = (m - f.n - g.n), l1 = (g.at - f.at - f.n + 2 * m) % m, l2 = left - l1, ring = []; /* the front of the last hole, then back along one side of all holes, the back of the first, and forth along the other side */ for (let k = 0; k <= f.n; k++) ring.push(id(N - 1, f.at + k)); for (let h = N - 1; h >= 0; h--) for (let k = h === N - 1 ? 1 : 0; k <= l1; k++) ring.push(id(h, f.at + f.n + k)); for (let k = 1; k <= g.n; k++) ring.push(id(0, g.at + k)); for (let h = 0; h < N; h++) for (let k = h ? 0 : 1; k <= l2 - (h === N - 1 ? 1 : 0); k++) ring.push(id(h, g.at + g.n + k));
     const r = fillSide(fixed, [ring.map(i => P[i])]); if (!r) return null; const all = nf + N * m, F = [...r.F.map(q => q.map(i => i < nf ? i : i < nf + ring.length ? ring[i - nf] : i - nf - ring.length + all)), ...Q]; cost += r.cost; return { F, extra: r.extra, cost, sc: cost / F.length + .03 * F.length }; };
   return joined() || fillSide(fixed, holes);
+}
+/* one smooth line through points, eight steps between two of them */
+function smoothLine(q) { const m = q.length; return q.flatMap((b, i) => { const a = q[(i + m - 1) % m], d = q[(i + 1) % m], e = q[(i + 2) % m], l = (x, y) => Math.max(1e-9, Math.hypot(y[0] - x[0], y[1] - x[1])), A = l(a, b), B = l(b, d), D = l(d, e), t0 = [0, 1].map(k => ((b[k] - a[k]) * B / A + (d[k] - b[k]) * A / B) * B / (A + B)), t1 = [0, 1].map(k => ((d[k] - b[k]) * D / B + (e[k] - d[k]) * B / D) * B / (B + D)); return Array.from({ length: 8 }, (_, j) => { const t = j / 8, u = t * t, v = u * t; return [0, 1].map(k => (2 * v - 3 * u + 1) * b[k] + (v - 2 * u + t) * t0[k] + (3 * u - 2 * v) * d[k] + (v - u) * t1[k]); }); }); }
+/* a frame: a smooth outline with one smooth opening is a single row of quads round the opening; null when the two lines do not run side by side */
+function frameOf(c) {
+  const clean = l => { const o = l.map(q => [num(q[0]), num(q[1])]); if (o.length > 3 && Math.hypot(o[0][0] - o[o.length - 1][0], o[0][1] - o[o.length - 1][1]) < 1e-4) o.pop(); return areaOf(o) < 0 ? o.reverse() : o; }; if (!Array.isArray(c.outline) || c.outline.length < 3 || !Array.isArray(c.holes[0]) || c.holes[0].length < 3) return null; const A = smoothLine(clean(c.outline)), B = smoothLine(clean(c.holes[0])), N = Math.max(12, Math.min(64, 2 * Math.round(num(c.segs, 24) / 2)));
+  const walk = o => { const n = o.length, L = [0]; for (let i = 0; i < n; i++) L.push(L[i] + Math.hypot(o[(i + 1) % n][0] - o[i][0], o[(i + 1) % n][1] - o[i][1])); return { all: L[n], at: s => { s = (s % L[n] + L[n]) % L[n]; let i = 0; while (i < n - 1 && L[i + 1] <= s) i++; const t = (s - L[i]) / (L[i + 1] - L[i] || 1), a = o[i], b = o[(i + 1) % n]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; } }; }, a = walk(A), b = walk(B), d2 = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2, K = 8 * N, bs = Array.from({ length: K }, (_, i) => b.at(b.all * i / K)), as = Array.from({ length: K }, (_, i) => a.at(a.all * i / K));
+  let sh = 0, sb = Infinity; for (let s = 0; s < K; s++) { let e = 0; for (let i = 0; i < K; i += 4) e += d2(as[i], bs[(i + s) % K]); if (e < sb) { sb = e; sh = s; } } /* every point of the opening is halfway between the one that keeps step and the nearest one */
+  const O = Array.from({ length: N }, (_, i) => as[8 * i]), f = O.map((q, i) => { const g = 8 * i + sh; let k = 0, kb = Infinity; for (let j = -N; j <= N; j++) { const e = d2(q, bs[((g + j) % K + K) % K]); if (e < kb) { kb = e; k = j; } } return g + k / 2; }); for (let r = 0; r < 4; r++) { const h = f.slice(); for (let i = 0; i < N; i++) f[i] = (h[(i + N - 1) % N] - (i ? 0 : K) + 2 * h[i] + h[(i + 1) % N] + (i === N - 1 ? K : 0)) / 4; } const I = f.map(s => b.at(b.all * s / K));
+  const sd = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); for (let i = 0; i < N; i++) { const j = (i + 1) % N, q = [O[i], O[j], I[j], I[i]]; for (let k = 0; k < 4; k++) { const x = q[(k + 3) % 4], y = q[k], z = q[(k + 1) % 4]; if (sd(x, y, z) < .15 * Math.sqrt(d2(x, y) * d2(y, z))) return null; } }
+  const z = num(c.depth, .3) / 2, p = blank(), s = num(c.sharp, 3), row = (o, h) => o.forEach(q => p.P.push(q[0], q[1], h)), id = (r, i) => (r % 4) * N + i % N; row(O, -z); row(O, z); row(I, z); row(I, -z); for (let r = 0; r < 4; r++) for (let i = 0; i < N; i++) p.F.push([id(r, i), id(r, i + 1), id(r + 1, i + 1), id(r + 1, i)]); const cr = v => { for (let r = 0; r < 4; r++) for (let i = 0; i < N; i++) setC(p, ek(id(r, i), id(r, i + 1)), v); }; cr(INF); interpolate(p, 12); cr(s); return p;
 }
 const straightOut = O => { const n = O[0].length, keep = []; for (let i = 0; i < n; i++) if (O.some(o => { const a = o[(i + n - 1) % n], b = o[i], d = o[(i + 1) % n], x = b[0] - a[0], y = b[1] - a[1], z = d[0] - b[0], w = d[1] - b[1]; return Math.abs(Math.atan2(x * w - y * z, x * z + y * w)) > .012; })) keep.push(i); return keep; }; /* corners that are not just points on a straight line */
 
