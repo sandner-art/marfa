@@ -5,3 +5,8 @@ runs/
 # optional test models, see test/README.md
 test/data/*
 !test/data/joins.json
+# the picture reader, see tools/get-reader.js
+app/read/*
+!app/read/reader.js
+!app/read/LICENSES.txt
+tools/models/

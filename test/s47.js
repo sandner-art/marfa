@@ -1,0 +1,10 @@
+/* Line on a picked row of edges, with sliders, Apply and undo */
+const { open } = require('./shot'); let bad = 0; const ok = (t, x, m) => { if (!x) bad++; console.log(x ? 'ok ' : 'BAD', t, m === undefined ? '' : m); };
+(async () => {
+  for (const desk of [true, false]) {
+    const p = await open({ desk }); await p.evaluate(() => { marfa.run([{ op: 'new' }, { op: 'add', shape: 'sphere', name: 'Body', size: [1.6, 1.2, 4], at: [0, .7, 0], segs: 8 }]); const q = marfaState.doc.parts[0], t = Crease.trace(q, [[.7, .85, 1.4], [.8, .9, 0], [.7, .9, -1.4]]); marfaState.sel = { part: q.id, edges: t.v.slice(1).map((v, i) => Core.ek(v, t.v[i])) }; });
+    await p.waitForTimeout(300); const top = () => p.evaluate(() => Math.max(...marfaState.doc.parts[0].P)), P = () => p.evaluate(() => marfaState.doc.parts[0].P.slice().join()), was = await P(); await p.locator('#ctx').getByRole('button', { name: 'Line', exact: true }).click(); await p.waitForTimeout(200); const t1 = await p.textContent('#lnN'); ok('says how high', /mm high in the middle/.test(t1), t1); await p.screenshot({ path: `/tmp/dr/w/s47_${desk ? 'd' : 'm'}.png` });
+    await p.locator('#sheet').getByRole('button', { name: 'Groove' }).click(); await p.locator('#sheet input[aria-label=Height]').fill('50'); await p.waitForTimeout(200); const t2 = await p.textContent('#lnN'); ok('groove, deeper', /deep/.test(t2) && t2 !== t1, t2); ok('nothing changed yet', await P() === was); await p.click('#lnGo'); await p.waitForTimeout(200); ok('applied', await p.evaluate(() => marfaState.hist.at(-1).op === 'line' && marfaState.hist.at(-1).form === 'groove' && document.querySelector('#sheet').hidden) && await P() !== was); await p.click('#bUndo'); ok('undo', await P() === was);
+    ok('no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); ok('no errors', !p.errs.length, p.errs.join()); await p.shut();
+  } console.log(bad ? bad + ' BAD' : 'all good'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log(e.message); process.exit(1); });
