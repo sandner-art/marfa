@@ -13,7 +13,7 @@ A 3D surface modeler that runs in the browser. It is made for fingers on a phone
 - **Heads:** a ready-made head with styles and sliders, all quads, that can take the proportions of a face in a picture. An open mouth gets teeth and a tongue that follow the lips.
 - **Panels:** a body is built as one piece and then divided into hoods, doors, hatches or armor plates with an even dark line around them. A panel takes its surface from the body and follows it when it changes.
 - **Style:** one form for the whole model, from slim to chunky and from crisp to soft, with ready styles such as Toy and Heroic. Parts stay together, wheels stay round, and the style can be changed or taken off later. Claude can also give the model the style of a picture; that picture is then sent to Claude.
-- **People:** a ready-made adult in simple clothes, all quads, with sliders for build, height and age, a face, hair, two hands with fingers and a skeleton that can walk. Every person gets a face of their own, and the baked detail paints living skin, irises and hair strands.
+- **People:** a ready-made adult in simple clothes, all quads, with sliders for build, height and age, a face, hair, two hands with fingers and a skeleton that can walk. Every person gets a face of their own, and the baked detail paints living skin, irises, hair strands and, with age, wrinkles.
 - **Export:** quad meshes with UVs, baked textures, detail levels, bones and motions for games (GLB, OBJ), and NURBS STEP files for CAD.
 - **Language models:** a command language in JSON, measured checks of the result, and rules for things such as stairs and hand grips.
 
@@ -67,5 +67,5 @@ The version and its changes are in `app/version.js`, and in the app under the pr
 [Apache License 2.0](LICENSE). Parts by others:
 
 - **three.js** is loaded from a public server and has its own license (MIT).
-- **The ready-made head and body** (`app/headdata.js`, `app/bodydata.js`) are derived from the [MakeHuman](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md) base mesh and targets, which their authors released under CC0 1.0. No MakeHuman program code is used.
+- **The ready-made head and body** (`app/headdata.js`, `app/bodydata.js`) are derived from the [MakeHuman](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md) base mesh and targets, which their authors released under CC0 1.0. No MakeHuman program code is used. The form of the head was then corrected after generated pictures of four heads made by the owner of this project.
 - **The picture reader**, once you download it, is MediaPipe (Apache 2.0), ONNX Runtime (MIT) and Depth Anything V2 Small (Apache 2.0). See [app/read/LICENSES.txt](app/read/LICENSES.txt).
