@@ -1126,6 +1126,7 @@ function applyOne(doc, c) {
   if (c.op === 'trim') return JO().trim(doc, c);
   if (c.op === 'decal') return (root.Decals || fail('Decals are not loaded')).command(doc, c);
   if (c.op === 'line') return (root.Crease || fail('Lines are not loaded')).command(doc, c);
+  if (c.op === 'lighten') return (root.Light || fail('Lightening is not loaded')).command(doc, c);
   if (c.op === 'fit') return (root.Fit || fail('Fitting is not loaded')).command(doc, c);
   if (c.op === 'fender' || c.op === 'add' && c.shape === 'fender') return (root.Fender || fail('Fenders are not loaded')).command(doc, c);
   if (c.op === 'lames' || c.op === 'add' && c.shape === 'lames') return (root.Lames || fail('Layered plates are not loaded')).command(doc, c);
@@ -1234,6 +1235,6 @@ function report(doc, L) {
   r.tris = r.quads * 2; return r;
 }
 
-root.Core = { INF, vertNormals, vec, eul, uname, gridCap, fillRow, flatCap, putCap, lineage,  edgeRing, loopCut, color, hold, transformVerts, loopCut, ek, kA, kB, V, pt, put, tables, evaluate, limit, limitVerts, slots, normals, adj, vertEdges, border, islands, vertsOf, areaN, faceN, mid, bounds, volume, isClosed, clone, densify, symFaces, symEdges, mirrorMap, follow, sidesOf, wraps, copies, copyOf, expand, applyM, linM, backM, backLin, findSet, named, lastOf, solidSet, fillLoop, chainLoops, closedLoops, compact, faceInfo, loopEdges, edgeRing, pickFaces, pickEdges, sculptStart, sculptDab, apply, run, newDoc, save, load, report, COLORS, findPart, rot, check, SHAPES };
+root.Core = { INF, vertNormals, vec, eul, uname, gridCap, fillRow, flatCap, putCap, lineage,  edgeRing, loopCut, color, hold, transformVerts, loopCut, ek, kA, kB, V, pt, put, tables, evaluate, limit, limitVerts, slots, normals, adj, vertEdges, border, islands, vertsOf, areaN, faceN, mid, bounds, volume, isClosed, clone, densify, symFaces, symEdges, mirrorMap, follow, sidesOf, wraps, copies, copyOf, expand, applyM, linM, backM, backLin, findSet, named, lastOf, carryByPlace, solidSet, fillLoop, chainLoops, closedLoops, compact, faceInfo, loopEdges, edgeRing, pickFaces, pickEdges, sculptStart, sculptDab, apply, run, newDoc, save, load, report, COLORS, findPart, rot, check, SHAPES };
 if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
