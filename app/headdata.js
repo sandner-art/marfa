@@ -3,8 +3,8 @@
    No MakeHuman program code is used. The cage (1,606 quads) was made by removing rows of quads from the base mesh and fitting the
    smooth surface back onto it; the dials are mixes of MakeHuman targets and a few of our own, fitted the same way.
    The ears are our own: rings of quads along the lines of a real ear, from the rim to the ear canal.
-   The form, and what the dials for age and for man or woman move, were then corrected after generated pictures of four heads that the
-   owner of this project made (a man, an old man, a woman, a boy). The pictures are not in this repository.
+   The form, and what the dials for age and for man or woman move, were then corrected after generated pictures of four heads that
+   the owner of this project made (a man, an old man, a woman, a boy). The pictures are not in this repository.
    mp: the 468 face points of MediaPipe Face Landmarker on this head; seen: where it
    reports them on pictures of this head, which differs a little, so a reading is compared with a reading;
    learn: how that reading turns into dial values, a ridge regression over 444 pictures of heads with random dials, made here. Data below, no need to edit by hand. */

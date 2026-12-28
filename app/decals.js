@@ -162,6 +162,6 @@ const describe = doc => { const l = doc.parts.filter(p => sets(p).length).map(p 
 const load = d => { try { const k = clean(d); if (!k.size) return null; k.name = String(d.name || k.kind).slice(0, 40); return k; } catch (e) { return null; } };
 /* two versions of a part that differ in nothing but their decals: textures and pieces of one fit the other */
 const calm = s => (s || []).filter(x => !x.decal), sameSets = (a, b) => { if (a === b) return true; const x = calm(a), y = calm(b); return x.length === y.length && x.every((s, i) => s === y[i]); }, alike = (a, b) => a === b || !!a && !!b && a.id === b.id && sameSets(a.sets, b.sets) && [...new Set([...Object.keys(a), ...Object.keys(b)])].every(k => k === 'sets' || k === 'recent' || a[k] === b[k]);
-root.Decals = { touch, hair, stitches, nearest, base, surf, upOf, plate, sameSets, alike, KIND, sets, has, frame, sheet, atlas, draw, command, checks, describe, load, letters };
+root.Decals = { tube, touch, hair, stitches, nearest, base, surf, upOf, plate, sameSets, alike, KIND, sets, has, frame, sheet, atlas, draw, command, checks, describe, load, letters };
 if (typeof module !== 'undefined') module.exports = root.Decals;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
