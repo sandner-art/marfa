@@ -73,5 +73,5 @@ function compare(m, doc, cam) {
   o.parts.sort((a, b) => b.share - a.share); return o;
 }
 const say = r => r.parts.slice(0, 8).map(e => `"${e.part}"${e.copy ? ' (its copy)' : ''}, ${e.where} of the picture: ${e.kind === 'over' ? `goes ${e.mm} mm too far ${e.way}` : `${e.mm} mm short ${{ up: 'at its top', down: 'at its bottom' }[e.way] || 'on its ' + e.way}, the picture goes on there`} (about ${e.side} on the part)`);
-root.Outline = { VIEWS, aim, again, SAME, shrink, rim, spread, cut, solid, camera, compare, fill, flat, match, axes, say }; if (typeof module !== 'undefined' && module.exports) module.exports = root.Outline;
+root.Outline = { VIEWS, least, aim, again, SAME, shrink, rim, spread, cut, solid, camera, compare, fill, flat, match, axes, say }; if (typeof module !== 'undefined' && module.exports) module.exports = root.Outline;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

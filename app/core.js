@@ -1126,6 +1126,8 @@ function applyOne(doc, c) {
   if (c.op === 'trim') return JO().trim(doc, c);
   if (c.op === 'decal') return (root.Decals || fail('Decals are not loaded')).command(doc, c);
   if (c.op === 'line') return (root.Crease || fail('Lines are not loaded')).command(doc, c);
+  if (c.op === 'pins') return (root.Pins || fail('Marks in pictures are not loaded')).command(doc, c);
+  if (c.op === 'tuck') return (root.Tuck || fail('Tucking is not loaded')).command(doc, c);
   if (c.op === 'trace') return (root.Trace || fail('Pulling onto a picture is not loaded')).command(doc, c);
   if (c.op === 'lighten') return (root.Light || fail('Lightening is not loaded')).command(doc, c);
   if (c.op === 'fit') return (root.Fit || fail('Fitting is not loaded')).command(doc, c);
