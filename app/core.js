@@ -1125,6 +1125,7 @@ function applyOne(doc, c) {
   if (c.op === 'handle') return JO().handle(doc, c);
   if (c.op === 'trim') return JO().trim(doc, c);
   if (c.op === 'decal') return (root.Decals || fail('Decals are not loaded')).command(doc, c);
+  if (c.op === 'fit') return (root.Fit || fail('Fitting is not loaded')).command(doc, c);
   if (c.op === 'fender' || c.op === 'add' && c.shape === 'fender') return (root.Fender || fail('Fenders are not loaded')).command(doc, c);
   if (c.op === 'lames' || c.op === 'add' && c.shape === 'lames') return (root.Lames || fail('Layered plates are not loaded')).command(doc, c);
   if (c.op === 'face' || c.op === 'add' && c.shape === 'head') { const h = root.Face || fail('The ready-made head is not loaded'); return c.op === 'face' ? h.command(doc, c) : h.add(doc, c); }

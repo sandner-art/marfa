@@ -4,6 +4,7 @@ A 3D surface modeler that runs in the browser. It is made for fingers on a phone
 
 - **Modeling:** push, extrude, inset, bevel, loops, bridges, sculpting brushes, drawn tubes, spun shapes and slabs. Walls keep a constant thickness, and parts can be joined and cut.
 - **Surfaces:** every part is a control cage of quads. Its surface is the Catmull-Clark limit of that cage, which is a bicubic B-spline on every regular face. Game meshes and CAD patches are both read off that one surface.
+- **Fitting:** a light part takes the surface of another one and keeps its own few faces, so a heavy or cut shape becomes a clean one.
 - **Fenders:** pick a body and a wheel, and a fender in even rows of quads lies on the body and follows both when they change.
 - **Heads:** a ready-made head with styles and sliders, all quads, that can take the proportions of a face in a picture.
 - **Export:** quad meshes with UVs, baked textures, detail levels, bones and motions for games (GLB, OBJ), and NURBS STEP files for CAD.
