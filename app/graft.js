@@ -160,7 +160,10 @@ function fan(p, n, out, d) {
   return q.map((x, i) => V.mul(V.sub(x, p[i]), 1 / d));
 }
 /* cuts lines across the edge a-b at the given fractions */
-function cutAll(p, a, b, ts) { let top = 1; for (const t of ts.slice().sort((x, y) => y - x)) { const n = p.P.length / 3; if (!C.adj(p.F).E.has(ek(a, b))) no('the lines cross'); C.loopCut(p, [a, b], t / top); const E = C.adj(p.F).E; b = [...Array(p.P.length / 3 - n).keys()].map(j => n + j).find(j => E.has(ek(a, j)) && E.has(ek(j, b))); if (b === undefined) no('the lines cross'); top = t; } }
+function cutAll(p, a, b, ts) {
+  if (!C.adj(p.F).E.has(ek(a, b))) { /* a line cut before came round and went through here as well: use it where it lies well, cut the rest of the edge */
+    const A = pt(p.P, a), d = V.sub(pt(p.P, b), A), l = V.dot(d, d); for (const t of ts) { const on = [[0, a], [1, b]]; for (let v = 0; v < p.P.length / 3; v++) { if (v === a || v === b) continue; const q = V.sub(pt(p.P, v), A), f = V.dot(q, d) / l; if (f > 1e-6 && f < 1 - 1e-6 && V.len(V.sub(q, V.mul(d, f))) < 1e-6 * Math.sqrt(l)) on.push([f, v]); } on.sort((x, y) => x[0] - y[0]); if (on.some(x => x[0] > 0 && x[0] < 1 && Math.abs(x[0] - t) < .15)) continue; const i = on.findIndex(x => x[0] > t) - 1, [x, y] = [on[i], on[i + 1]]; if (!C.adj(p.F).E.has(ek(x[1], y[1]))) no('the lines cross'); C.loopCut(p, [x[1], y[1]], (t - x[0]) / (y[0] - x[0])); } return; }
+  let top = 1; for (const t of ts.slice().sort((x, y) => y - x)) { const n = p.P.length / 3; if (!C.adj(p.F).E.has(ek(a, b))) no('the lines cross'); C.loopCut(p, [a, b], t / top); const E = C.adj(p.F).E; b = [...Array(p.P.length / 3 - n).keys()].map(j => n + j).find(j => E.has(ek(a, j)) && E.has(ek(j, b))); if (b === undefined) no('the lines cross'); top = t; } }
 /* cuts the lines an opening needs. at: its corners on the surface */
 function cutLines(A, Sa, o) { const k = !!o.soft + o.xs.join() + '|' + o.ys.join(), m = Sa.made || (Sa.made = new Map()); if (!m.has(k)) m.set(k, cutNow(A, Sa, o)); return { ...m.get(k), rim: o.rim.map(z => ({ p: z.p, q: o.G.at(...z.x) })) }; }
 function cutNow(A, Sa, o) {
