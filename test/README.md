@@ -16,6 +16,7 @@ Some checks use larger models that are not in this repository. Put them in `test
 | File | What is left out |
 | --- | --- |
 | `mech.json` | all of `t27`, two checks in `t28` (reported as SKIP) |
+| `face.json` | one check in `t50` (reported as SKIP) |
 | `rider-before.json` | the last two checks in `t45` |
 | `lander.jpg` | nothing; `s30` draws a picture of its own instead |
 
