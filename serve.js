@@ -1,7 +1,7 @@
 /* Serves the app folder on this computer: node serve.js [port] */
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, 'app'), port = Number(process.argv[2]) || 8080;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm' };
 http.createServer((req, res) => {
   let name; try { name = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end(); }
   const file = path.join(root, name === '/' ? 'index.html' : name);

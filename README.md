@@ -4,6 +4,7 @@ A 3D surface modeler that runs in the browser. It is made for fingers on a phone
 
 - **Modeling:** push, extrude, inset, bevel, loops, bridges, sculpting brushes, drawn tubes, spun shapes and slabs. Walls keep a constant thickness, and parts can be joined and cut.
 - **Surfaces:** every part is a control cage of quads. Its surface is the Catmull-Clark limit of that cage, which is a bicubic B-spline on every regular face. Game meshes and CAD patches are both read off that one surface.
+- **Heads:** a ready-made head with styles and sliders, all quads, that can take the proportions of a face in a picture.
 - **Export:** quad meshes with UVs, baked textures, detail levels, bones and motions for games (GLB, OBJ), and NURBS STEP files for CAD.
 - **Language models:** a command language in JSON, measured checks of the result, and rules for things such as stairs and hand grips.
 
@@ -15,12 +16,21 @@ There is nothing to build. The page loads three.js and a font from the internet,
 
 **Ask** talks to Claude directly only when Marfa is opened as a Claude artifact, because the page has no API key of its own. In your own copy, use "Use another model or a script" in the same panel: copy the brief into any chat model and paste its answer back. Projects are stored in the browser.
 
+## Read pictures
+
+"Fit to a picture" and "Measure" find the face in a picture and how near everything is. Their models are large and come from other publishers, so they are not in this repository. Everything else works without them. To get them:
+
+    node tools/get-reader.js      # Node 18 or newer, or: npm run reader
+
+This downloads about 85 MB once, at fixed versions with checksums, and keeps 60 MB in `app/read/`. Pictures are read on your own device, and the reader sends nothing out. `tools/read_picture.py` does the same without a browser.
+
 ## Folders
 
 | | |
 | --- | --- |
 | `app/` | the page. The geometry files have no DOM code and also run in Node |
 | `headless/` | builds a model from a request without a screen, see [headless/README.md](headless/README.md) |
+| `tools/` | gets the picture reader, and reads a picture without a browser |
 | `test/` | the tests, see [test/README.md](test/README.md) |
 
 From Node:
@@ -34,4 +44,8 @@ The version and its changes are in `app/version.js`, and in the app under the pr
 
 ## License
 
-[Apache License 2.0](LICENSE). three.js is loaded from a public server and has its own license (MIT).
+[Apache License 2.0](LICENSE). Parts by others:
+
+- **three.js** is loaded from a public server and has its own license (MIT).
+- **The ready-made head** (`app/headdata.js`) is derived from the [MakeHuman](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md) base mesh and targets, which their authors released under CC0 1.0. No MakeHuman program code is used.
+- **The picture reader**, once you download it, is MediaPipe (Apache 2.0), ONNX Runtime (MIT) and Depth Anything V2 Small (Apache 2.0). See [app/read/LICENSES.txt](app/read/LICENSES.txt).

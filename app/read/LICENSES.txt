@@ -1,0 +1,37 @@
+What this folder holds, and where it comes from
+
+Only reader.js and this file are in the repository. "node tools/get-reader.js" gets the others from their publishers and checks them.
+It also puts the full license and notice texts in licenses/. Keep that folder with the files if you pass them on.
+
+reader.js                                       Marfa, Apache License 2.0. It lets no request out of this folder, because MediaPipe Tasks
+                                                would otherwise report usage figures to Google (see licenses/mediapipe-NOTICE.txt)
+
+vision_bundle.js, vision_wasm_internal.*        MediaPipe Tasks Vision 1.5.0, Copyright The MediaPipe Authors, Apache License 2.0
+                                                https://www.npmjs.com/package/@mediapipe/tasks-vision
+                                                (without the last line of vision_bundle.js, which names a source map)
+face_detector.tflite,                           the parts of MediaPipe Face Landmarker (face_landmarker.task), unpacked and otherwise unchanged,
+face_landmarks_detector.tflite,                 Google, Apache License 2.0
+face_blendshapes.tflite,                        https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker
+geometry_pipeline_metadata_landmarks.binarypb
+
+ort.wasm.min.js, ort-wasm-simd-threaded.*       ONNX Runtime Web 1.31.1, Copyright Microsoft Corporation, MIT License
+                                                https://github.com/microsoft/onnxruntime (ort-wasm-simd-threaded.js is the published
+                                                .mjs under another name; ort.wasm.min.js is without the line that names a source map)
+depth_small_q.onnx                              Depth Anything V2 Small, in ONNX form with 8 bit numbers, Apache License 2.0
+                                                https://github.com/DepthAnything/Depth-Anything-V2
+                                                Converted by the ONNX community: https://huggingface.co/onnx-community/depth-anything-v2-small
+                                                Only the Small model has this license. Base, Large and Giant are for non-commercial use: do not swap them in.
+
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+MIT License (ONNX Runtime): Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished
+to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The ready-made head in ../headdata.js is not in this folder. It is derived from the MakeHuman base mesh and targets, released by their
+authors under CC0 1.0: https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md
