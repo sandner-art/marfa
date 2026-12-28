@@ -1,5 +1,5 @@
 /* fitting: a light part takes another surface, keeps its faces, never crosses itself, holds rows to lines */
-for (const n of ['core', 'solid', 'boolean', 'graft', 'relations', 'dims', 'recipes', 'design', 'game', 'joins', 'rig', 'mech', 'decals', 'curved', 'recess', 'print', 'lames', 'headdata', 'face', 'fender', 'flow', 'fit', 'crease', 'light', 'export', 'bake', 'outline', 'language']) require('../app/' + n + '.js');
+for (const n of ['core', 'solid', 'boolean', 'graft', 'relations', 'dims', 'recipes', 'design', 'game', 'joins', 'rig', 'mech', 'decals', 'curved', 'recess', 'print', 'lames', 'headdata', 'face', 'fender', 'flow', 'fit', 'crease', 'light', 'panels', 'style', 'export', 'bake', 'outline', 'language']) require('../app/' + n + '.js');
 const C = Core, S = Solid; let bad = 0; const ok = (t, x, m) => { if (!x) bad++; console.log(x ? 'ok ' : 'BAD', t, m === undefined ? '' : m); }, base = { parts: [], sym: true, next: 1, unit: 100 };
 const run = (d, ...c) => { const r = C.run(d, c); if (r.errors.length) throw new Error(r.errors[0].error); return r.doc; }, err = (d, c) => { try { C.apply(d, c); return ''; } catch (e) { return e.message; } }, P = (d, n) => C.findPart(d, n);
 const d0 = run(base, { op: 'add', shape: 'sphere', name: 'T', size: [2.2, 1.5, 1.6] }, { op: 'add', shape: 'box', name: 'X', size: [2, 1.2, 1.3], segs: [5, 5, 5] });

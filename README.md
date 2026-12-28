@@ -7,11 +7,25 @@ A 3D surface modeler that runs in the browser. It is made for fingers on a phone
 - **Fitting:** a light part takes the surface of another one and keeps its own few faces, so a heavy or cut shape becomes a clean one.
 - **Lighten:** takes away the faces a part does not need and keeps its shape, sharp edges, colors and clean quads.
 - **Pull onto a picture:** the edge of a model moves onto the outline of the thing in one or more pictures. Its faces and layout stay.
+- **Places in pictures:** a language model marks where parts are in reference pictures, and Marfa measures how far each one is off. It can also tuck skin under a hood or helmet without cutting the head open.
 - **Smoothness:** each part gets a score for how much its surface wavers, with red dots on dents. A row of edges can become a ridge, a groove or a step that fades out.
 - **Fenders:** pick a body and a wheel, and a fender in even rows of quads lies on the body and follows both when they change.
 - **Heads:** a ready-made head with styles and sliders, all quads, that can take the proportions of a face in a picture. An open mouth gets teeth and a tongue that follow the lips.
+- **Panels:** a body is built as one piece and then divided into hoods, doors, hatches or armor plates with an even dark line around them. A panel takes its surface from the body and follows it when it changes.
+- **Style:** one form for the whole model, from slim to chunky and from crisp to soft, with ready styles such as Toy and Heroic. Parts stay together, wheels stay round, and the style can be changed or taken off later.
 - **Export:** quad meshes with UVs, baked textures, detail levels, bones and motions for games (GLB, OBJ), and NURBS STEP files for CAD.
 - **Language models:** a command language in JSON, measured checks of the result, and rules for things such as stairs and hand grips.
+
+## Where the NURBS are
+
+Marfa is a surface modeler with quads as its handles. You never edit a mesh of small flat faces: you move a few control points, and a smooth surface follows them.
+
+- **The surface.** Each part is a control cage of quads, and its shape is the Catmull-Clark limit surface of that cage. Where four faces meet at every corner and no edge is sharp, that surface is exactly a uniform bicubic B-spline, which is a NURBS surface with all weights at 1. The cage points there are its control points.
+- **Where it is not one plain B-spline.** Around corners where three, five or more faces meet, and along partly sharp edges, the surface is a subdivision surface. This is what lets one part have branches, handles and holes without patches that must be cut and sewn together.
+- **CAD export.** The STEP file has one untrimmed bicubic B-spline patch for each cage face. Neighbors share the same boundary curve, so a closed part arrives as a solid. Regular faces are exact. The others are fitted, and where fitted patches meet, smoothness is close but not exact. A soft box of 200 × 100 × 100 mm was off by 0.19 mm at most where it was measured, and a sharp one was exact. A box, a sphere, a cylinder and a box with a hole all opened as valid solids in OpenCASCADE, the kernel that FreeCAD uses.
+- **Games and 3D printing.** Game files are quads, and STL files are triangles, sampled from the same surface at the detail you choose.
+
+What it does not do: there are no weights or knots to edit, no trimmed surfaces, and no import of STEP files. A cylinder is therefore very close to round, not exactly round (within 0.12 % of its radius with the ready-made one). Recesses, which are cut into the finished surface, are left out of the CAD file.
 
 ## Run it
 
