@@ -11,6 +11,7 @@ A 3D surface modeler that runs in the browser. It is made for fingers on a phone
 - **Smoothness:** each part gets a score for how much its surface wavers, with red dots on dents. A row of edges can become a ridge, a groove or a step that fades out.
 - **Fenders:** pick a body and a wheel, and a fender in even rows of quads lies on the body and follows both when they change.
 - **Heads:** a ready-made head with styles and sliders, all quads, that can take the proportions of a face in a picture. An open mouth gets teeth and a tongue that follow the lips.
+- **Style:** one form for the whole model, from slim to chunky and from crisp to soft, with ready styles such as Toy and Heroic. Parts stay together, wheels stay round, and the style can be changed or taken off later.
 - **Export:** quad meshes with UVs, baked textures, detail levels, bones and motions for games (GLB, OBJ), and NURBS STEP files for CAD.
 - **Language models:** a command language in JSON, measured checks of the result, and rules for things such as stairs and hand grips.
 
