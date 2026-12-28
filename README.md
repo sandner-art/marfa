@@ -14,6 +14,17 @@ A 3D surface modeler that runs in the browser. It is made for fingers on a phone
 - **Export:** quad meshes with UVs, baked textures, detail levels, bones and motions for games (GLB, OBJ), and NURBS STEP files for CAD.
 - **Language models:** a command language in JSON, measured checks of the result, and rules for things such as stairs and hand grips.
 
+## Where the NURBS are
+
+Marfa is a surface modeler with quads as its handles. You never edit a mesh of small flat faces: you move a few control points, and a smooth surface follows them.
+
+- **The surface.** Each part is a control cage of quads, and its shape is the Catmull-Clark limit surface of that cage. Where four faces meet at every corner and no edge is sharp, that surface is exactly a uniform bicubic B-spline, which is a NURBS surface with all weights at 1. The cage points there are its control points.
+- **Where it is not one plain B-spline.** Around corners where three, five or more faces meet, and along partly sharp edges, the surface is a subdivision surface. This is what lets one part have branches, handles and holes without patches that must be cut and sewn together.
+- **CAD export.** The STEP file has one untrimmed bicubic B-spline patch for each cage face. Neighbors share the same boundary curve, so a closed part arrives as a solid. Regular faces are exact. The others are fitted, and where fitted patches meet, smoothness is close but not exact. A soft box of 200 × 100 × 100 mm was off by 0.19 mm at most where it was measured, and a sharp one was exact. A box, a sphere, a cylinder and a box with a hole all opened as valid solids in OpenCASCADE, the kernel that FreeCAD uses.
+- **Games and 3D printing.** Game files are quads, and STL files are triangles, sampled from the same surface at the detail you choose.
+
+What it does not do: there are no weights or knots to edit, no trimmed surfaces, and no import of STEP files. A cylinder is therefore very close to round, not exactly round (within 0.12 % of its radius with the ready-made one). Recesses, which are cut into the finished surface, are left out of the CAD file.
+
 ## Run it
 
     node serve.js         # then open http://localhost:8080
