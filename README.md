@@ -6,7 +6,7 @@ A 3D surface modeler that runs in the browser. It is made for fingers on a phone
 - **Surfaces:** every part is a control cage of quads. Its surface is the Catmull-Clark limit of that cage, which is a bicubic B-spline on every regular face. Game meshes and CAD patches are both read off that one surface.
 - **Fitting:** a light part takes the surface of another one and keeps its own few faces, so a heavy or cut shape becomes a clean one.
 - **Fenders:** pick a body and a wheel, and a fender in even rows of quads lies on the body and follows both when they change.
-- **Heads:** a ready-made head with styles and sliders, all quads, that can take the proportions of a face in a picture.
+- **Heads:** a ready-made head with styles and sliders, all quads, that can take the proportions of a face in a picture. An open mouth gets teeth and a tongue that follow the lips.
 - **Export:** quad meshes with UVs, baked textures, detail levels, bones and motions for games (GLB, OBJ), and NURBS STEP files for CAD.
 - **Language models:** a command language in JSON, measured checks of the result, and rules for things such as stairs and hand grips.
 
