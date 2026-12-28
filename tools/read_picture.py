@@ -10,9 +10,16 @@ Models, both Apache-2.0. "node tools/get-reader.js --python" puts them in the fo
   face_landmarker.task  MediaPipe Face Landmarker, https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker
   depth_small_q.onnx    Depth Anything V2 Small (the Small model only, the larger ones are not free for commercial use)
 Needs: pip install mediapipe onnxruntime opencv-python-headless numpy
-Google says that MediaPipe Tasks reports usage figures to it, never the picture. The page blocks that; this script does not.
+MediaPipe would report usage figures to Google, never the picture. This script blocks that, as the page does.
 """
 import argparse, json, os
+
+# MediaPipe reports through these settings. Port 9 of this computer answers nothing, so no report leaves it. Nothing here needs a network
+for name in ('http_proxy', 'https_proxy', 'all_proxy'):
+    os.environ[name] = os.environ[name.upper()] = 'http://127.0.0.1:9'
+for name in ('no_proxy', 'NO_PROXY'):
+    os.environ.pop(name, None)
+
 import cv2
 import numpy as np
 

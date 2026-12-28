@@ -1,5 +1,5 @@
 /* Runs heavy commands away from the interface. */
-importScripts('core.js', 'solid.js', 'boolean.js', 'graft.js', 'game.js', 'joins.js', 'rig.js', 'mech.js', 'decals.js', 'curved.js', 'recess.js', 'print.js', 'lames.js', 'headdata.js', 'face.js', 'export.js', 'bake.js', 'outline.js');
+importScripts('core.js', 'solid.js', 'boolean.js', 'graft.js', 'game.js', 'joins.js', 'rig.js', 'mech.js', 'decals.js', 'curved.js', 'recess.js', 'print.js', 'lames.js', 'headdata.js', 'face.js', 'fender.js', 'export.js', 'bake.js', 'outline.js');
 /* the textures of a scene, a quick version first; or a whole game pack with them */
 async function detail(id, b) {
   const G = Game.parts(b.doc); (b.known || []).forEach((r, i) => r && G[i] && Game.learn(G[i].p, G[i].src, r)); const post = (t, more) => { const u = Game.uvs(b.doc); postMessage({ id, ...more, tex: { px: t.px, color: t.color, normal: t.normal, orm: t.orm, mask: t.mask, light: t.light, notes: t.notes, mm: t.mm, us: u.us, pack: u.pack } }, [t.color.buffer, t.normal.buffer, t.orm.buffer, t.mask.buffer, ...(t.light ? [t.light.buffer] : [])]); };

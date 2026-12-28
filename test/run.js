@@ -6,7 +6,7 @@ if (!first) { console.log('node run.js <geometry|page> [names]'); process.exit(1
 const number = f => parseInt(f.slice(1), 10);
 const list = fs.readdirSync(__dirname).filter(f => new RegExp(`^${first}\\d+[a-z]?\\.js$`).test(f) && (!only.length || only.includes(f.slice(0, -3)))).sort((a, b) => number(a) - number(b) || a.localeCompare(b));
 if (!list.length) { console.log('No such tests'); process.exit(1); }
-fs.mkdirSync('/tmp/dr', { recursive: true }); // some page tests put their pictures here
+fs.mkdirSync('/tmp/dr/w', { recursive: true }); // some page tests put their pictures here
 const run = f => new Promise(done => {
   let out = ''; const p = spawn(process.execPath, [f], { cwd: __dirname }), stop = setTimeout(() => { out += '\nBAD stopped after 10 minutes'; p.kill('SIGKILL'); }, 600e3);
   p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);
