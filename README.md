@@ -6,6 +6,7 @@ A 3D surface modeler that runs in the browser. It is made for fingers on a phone
 - **Surfaces:** every part is a control cage of quads. Its surface is the Catmull-Clark limit of that cage, which is a bicubic B-spline on every regular face. Game meshes and CAD patches are both read off that one surface.
 - **Fitting:** a light part takes the surface of another one and keeps its own few faces, so a heavy or cut shape becomes a clean one.
 - **Lighten:** takes away the faces a part does not need and keeps its shape, sharp edges, colors and clean quads.
+- **Pull onto a picture:** the edge of a model moves onto the outline of the thing in one or more pictures. Its faces and layout stay.
 - **Smoothness:** each part gets a score for how much its surface wavers, with red dots on dents. A row of edges can become a ridge, a groove or a step that fades out.
 - **Fenders:** pick a body and a wheel, and a fender in even rows of quads lies on the body and follows both when they change.
 - **Heads:** a ready-made head with styles and sliders, all quads, that can take the proportions of a face in a picture. An open mouth gets teeth and a tongue that follow the lips.

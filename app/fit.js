@@ -87,5 +87,5 @@ function command(doc, c) {
   const note = `"${p.name}" lies on "${to.map(x => x.name).join('", "')}": on average ${n2(r.end.mean)}% of its size away (before ${n2(r.start.mean)}%), 95 of 100 places within ${n2(r.end.p95)}%${lines.length ? `, the held rows within ${n2(r.row)}%` : ''}. ${wave ? `The surface swings by ${wave.swing.toFixed(1)}° from row to row${own ? `, closeness ${close}` : ''}. ` : ''}${p.F.length} faces, as before${m && m.far > 3 ? `. Some of the target is not covered, up to ${n2(m.far)}% away near ${JSON.stringify(m.at.map(x => +x.toFixed(2)))}: add rows or faces there, or hold a row to its edge` : ''}`;
   return { doc: { ...doc, parts, active: p.id, last: null }, sel: { part: p.id, whole: true }, info: { note, fit: { crossings: r.crossings, start: r.start, end: r.end, row: r.row, close, swing: wave && wave.swing, missed: m, hist: r.hist } } };
 }
-root.Fit = { fit, surface, trianglesOf, command, curve, chainsOf, missed }; if (typeof module !== 'undefined' && module.exports) module.exports = root.Fit;
+root.Fit = { shares, fit, surface, trianglesOf, command, curve, chainsOf, missed }; if (typeof module !== 'undefined' && module.exports) module.exports = root.Fit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
