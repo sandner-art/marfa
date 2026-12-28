@@ -20,7 +20,7 @@ function surface(T) {
   return { size, T, N, find(q, nn, far = Infinity) {
     const c = [0, 1, 2].map(e => cell(q, e)), out = Math.max(0, ...c.map((v, e) => Math.max(-v, v - n[e] + 1))); let best = null, m = far;
     for (let r = out; r <= most + out && !(best && m <= (r - 1) * g) && (r - 1) * g < far; r++) for (let x = Math.max(0, c[0] - r); x <= Math.min(n[0] - 1, c[0] + r); x++) for (let y = Math.max(0, c[1] - r); y <= Math.min(n[1] - 1, c[1] + r); y++) { const rim = Math.abs(x - c[0]) === r || Math.abs(y - c[1]) === r; for (let z = rim ? Math.max(0, c[2] - r) : c[2] - r; z <= (rim ? Math.min(n[2] - 1, c[2] + r) : c[2] + r); z += rim ? 1 : Math.max(1, 2 * r)) { if (z < 0 || z >= n[2]) continue; for (const i of G.get(key(x, y, z)) || []) { if (nn && V.dot(nn, N[i]) < .2) continue; if (m < Infinity) { const x = q[0] - B[4 * i], y = q[1] - B[4 * i + 1], z = q[2] - B[4 * i + 2], l = m + B[4 * i + 3]; if (x * x + y * y + z * z > l * l) continue; const f = N[i], h = (q[0] - T[i][0][0]) * f[0] + (q[1] - T[i][0][1]) * f[1] + (q[2] - T[i][0][2]) * f[2]; if (h > m || -h > m) continue; } const p = nearest(q, ...T[i]), d = V.dist(p, q); if (d < m) { m = d; best = { p, i }; } } } }
-    return best && { p: best.p, n: N[best.i], d: m };
+    return best && { p: best.p, n: N[best.i], d: m, i: best.i };
   } };
 }
 function trianglesOf(parts, L) { const T = []; for (const q of C.expand({ parts }).parts) { const { t, pos } = C.evaluate(q, L), fv = t.last.fv; for (let i = 0; i < fv.length; i += 4) { const w = [0, 1, 2, 3].map(k => pt(pos, fv[i + k])); T.push([w[0], w[1], w[2]], [w[0], w[2], w[3]]); } } return T; }

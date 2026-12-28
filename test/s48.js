@@ -1,0 +1,9 @@
+/* Lighten on a whole part: three steps of closeness, Apply, undo */
+const { open } = require('./shot'); let bad = 0; const ok = (t, x, m) => { if (!x) bad++; console.log(x ? 'ok ' : 'BAD', t, m === undefined ? '' : m); };
+(async () => {
+  for (const desk of [true, false]) {
+    const p = await open({ desk }); await p.evaluate(() => { marfa.run([{ op: 'new' }, { op: 'add', shape: 'sphere', name: 'Egg', size: [1.5, 2, 1.2], at: [0, 1, 0], segs: 6 }]); marfaState.sel = { whole: true, part: marfaState.doc.parts[0].id }; }); await p.waitForTimeout(300); const n = () => p.evaluate(() => marfaState.doc.parts[0].F.length), was = await n();
+    await p.locator('#ctx').getByRole('button', { name: 'Lighten', exact: true }).click(); const done = () => p.waitForFunction(() => !document.querySelector('#lgGo').disabled, null, { timeout: 60000 }); await done(); const t1 = await p.textContent('#lgN'); ok('says how many', /faces, before 216/.test(t1), t1); await p.screenshot({ path: `/tmp/dr/w/s48_${desk ? 'd' : 'm'}.png` }); await p.locator('#sheet').getByRole('button', { name: 'Lighter' }).click(); await p.waitForTimeout(100); await done(); ok('lighter still', parseInt(await p.textContent('#lgN').then(t => t.replace(/^All quads/, ''))) <= parseInt(t1.replace(/^All quads/, ''))); ok('nothing changed yet', await n() === was); await p.click('#lgGo'); await p.waitForTimeout(200); const now = await n(); ok('applied', now < was && await p.evaluate(() => marfaState.hist.at(-1).op === 'lighten' && document.querySelector('#sheet').hidden), now); await p.click('#bUndo'); ok('undo', await n() === was);
+    ok('no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); ok('no errors', !p.errs.length, p.errs.join()); await p.shut();
+  } console.log(bad ? bad + ' BAD' : 'all good'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log(e.message); process.exit(1); });
