@@ -3,4 +3,5 @@ runs/
 *.log
 .DS_Store
 # optional test models, see test/README.md
-test/data/
+test/data/*
+!test/data/joins.json
