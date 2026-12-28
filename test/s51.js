@@ -7,7 +7,7 @@ await p.evaluate(()=>{const b=[...document.querySelectorAll('#ctx button')].find
 if(!await p.locator('#ctx button',{hasText:/^Style$/}).count())await p.evaluate(()=>{marfaState.sel=null});
 if(await p.locator('#ctx button',{hasText:/^Style$/}).count())await p.click('#ctx button:text-is("Style")');else{await p.click('#bParts');await p.click('#sheet button:text-is("Style")')}
 ok('the sheet opens',await p.locator('#sheet input[type=range]').count()===5);
-await p.click('#sheet button:text-is("Toy")');ok('Toy makes it shorter',await z()<3,await z());ok('its button is lit',await p.locator('#sheet button.on').innerText()==='Toy');
+await p.click('#sheet button:text-is("Toy")');ok('Toy makes it shorter',await z()<3,await z());ok('its button is lit',await p.locator('#sheet .fin').first().locator('button.on').innerText()==='Toy');
 if(process.env.SHOT)await p.screenshot({path:`/tmp/dr/s/ui${desk?1:2}.png`});
 const s=p.locator('#sheet input[type=range]').first();await s.evaluate(e=>{e.value=-.6;e.dispatchEvent(new Event('input',{bubbles:true}))});await p.waitForTimeout(150);ok('sliding only shows it',await p.evaluate(()=>marfaState.doc.style.v.chunky)===.9);
 await s.evaluate(e=>e.dispatchEvent(new Event('change',{bubbles:true})));ok('letting go sets it',await p.evaluate(()=>marfaState.doc.style.v.chunky)===-.6&&await z()>3.4,await z());

@@ -1054,8 +1054,9 @@ const backM = (M, p) => { const q = V.sub(p, M.t); return [0, 1, 2].map(i => M.m
 const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1], mulM = (A, B) => { const m = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) m.push(A.m[3 * i] * B.m[j] + A.m[3 * i + 1] * B.m[3 + j] + A.m[3 * i + 2] * B.m[6 + j]); return { m, t: applyM(A, B.t), flip: A.flip !== B.flip }; };
 const cpm = new WeakMap(); function copies(p) { // every copy but the original, as {m, t, flip}
   const q = p.repeat; if (!q) return []; let l = cpm.get(q); if (l) return l; l = [{ m: I3, t: [0, 0, 0], flip: false }];
-  if (q.row) l = l.flatMap(M => Array.from({ length: q.row.count }, (_, i) => mulM({ m: I3, t: V.mul(q.row.step, i), flip: false }, M)));
+  const row = () => { if (q.row) l = l.flatMap(M => Array.from({ length: q.row.count }, (_, i) => mulM({ m: I3, t: V.mul(q.row.step, i), flip: false }, M))); }; if (!q.rings) row(); /* a row turned round, or rings set in a row: the holes of a front and a rear wheel */
   if (q.circle) { const c = q.circle, u = [0, 0, 0]; u[AXI(c.axis)] = 1; const full = Math.abs(c.angle) > 359.9; l = l.flatMap(M => Array.from({ length: c.count }, (_, i) => { const a = c.angle * Math.PI / 180 * i / (full ? c.count : Math.max(1, c.count - 1)), R = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(e => rot(e, u, a)), m = [0, 1, 2].flatMap(i => R.map(x => x[i])), T = { m, t: [0, 0, 0], flip: false }; T.t = V.sub(c.center, linM(T, c.center)); return mulM(T, M); })); }
+  if (q.rings) row();
   if (q.mirror) { const a = AXI(q.mirror.axis), m = I3.slice(), t = [0, 0, 0]; m[4 * a] = -1; t[a] = 2 * q.mirror.at; l = l.concat(l.map(M => mulM({ m, t, flip: true }, M))); }
   l = l.slice(1); cpm.set(q, l); return l;
 }
@@ -1067,6 +1068,8 @@ function setRepeat(p, c) {
   if (has('row')) { const w = c.row; if (!w || n(w.count, 3) < 2) delete q.row; else { const step = vec(w.step, null) || fail('row needs "step": the distance between copies'); if (V.len(step) < 1e-5) fail('The step between copies cannot be zero'); q.row = { count: n(w.count, 3), step }; } }
   if (has('circle')) { const w = c.circle; if (!w || n(w.count, 6) < 2) delete q.circle; else q.circle = { count: n(w.count, 6), axis: axis(w.axis, 'y'), center: vec(w.center, [0, 0, 0]), angle: num(w.angle, 360) }; }
   if (has('mirror')) { const w = c.mirror; if (!w) delete q.mirror; else q.mirror = { axis: axis(typeof w === 'object' ? w.axis : w === true ? 'x' : w, 'x'), at: num(typeof w === 'object' ? w.at : 0, 0) }; }
+  /* a step across the axis that is wider than the ring itself means the same ring again further on; the rows of a smaller step are turned round */
+  if (!q.row || !q.circle) delete q.rings; else if (!p.P) { if (c.rings) q.rings = true; } else if (has('row') || has('circle') || c.first !== undefined) { delete q.rings; if (c.first !== undefined && !['row', 'circle'].includes(c.first)) fail('"first" is row or circle'); const k = AXI(q.circle.axis), flat = v => { const w = v.slice(); w[k] = 0; return V.len(w); }, b = bounds(p.P), wide = flat(q.row.step) > 2 * flat(V.sub(b.center, q.circle.center)); if (c.first ? c.first === 'circle' : wide) q.rings = true; }
   if (!q.row && !q.circle && !q.mirror) return null; if ((q.row ? q.row.count : 1) * (q.circle ? q.circle.count : 1) * (q.mirror ? 2 : 1) > 200) fail('That is more than 200 copies in all'); return q;
 }
 

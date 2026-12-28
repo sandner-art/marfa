@@ -4,7 +4,7 @@ const {open}=require('./shot');let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;conso
 await p.evaluate(()=>marfa.run([{op:'new'}]));await p.click('#dock button[data-m="add"]');await p.click('#sheet button:has-text("Person")');
 const fig=()=>p.evaluate(()=>{const q=marfaState.doc.parts.find(x=>x.figure);return q&&{v:q.figure.v,names:marfaState.doc.parts.map(x=>x.name),P:q.P.length,h:Math.max(...q.P.filter((_,i)=>i%3===1))}});
 let f=await fig();ok('a person stands there',f&&f.names.includes('Head')&&f.names.includes('Hair'),JSON.stringify(f&&f.names));
-ok('sliders for height and seven more',await p.locator('#sheet input[type=range]').count()===8);
+ok('sliders for height and seven more',await p.locator('#sheet input[type=range]').count()===9);
 await p.click('#sheet button:text-is("Athletic")');f=await fig();ok('a build sets the dials',f.v.muscle===.7,JSON.stringify(f.v));
 const h0=f.h,s=p.locator('#sheet input[type=range]').first();await s.evaluate(e=>{e.value=+e.max*.9;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});f=await fig();ok('taller',f.h>h0*1.2,f.h);
 await p.click('#sheet button:text-is("Long")');ok('one head of hair',(await fig()).names.filter(n=>/^Hair/.test(n)).length===1);

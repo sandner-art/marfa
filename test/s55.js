@@ -1,0 +1,15 @@
+/* The Style sheet: "From a picture" with a made-up answer of Claude, one step to undo, stop and refusals, on a computer and a phone */
+const {open}=require('./shot');let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'BAD ',n,x)};
+(async()=>{for(const desk of [true,false]){const p=await open(desk?{desk:true}:{});p.setDefaultTimeout(60000);const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.evaluate(async()=>{marfa.run([{op:'new'},{op:'add',shape:'box',name:'Box',color:'#aa2222'}]);const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').fillRect(0,0,64,64);const b=await new Promise(k=>c.toBlob(k,'image/png'));await marfaState.refs.add([new File([b],'ref.png',{type:'image/png'})]);
+window.calls=[];const f=async(t,o)=>{calls.push({t,n:o.images.length});if(window.hang)return new Promise(()=>{});return{text:JSON.stringify(calls.length%2?{read:'A wooden toy.',style:{chunky:.5},colors:{'#aa2222':'#c89050'}}:{read:'A wooden toy.',style:{chunky:.8,edges:.2},colors:{'#aa2222':'#c89050'},finishes:{'#aa2222':'wood'},shading:'painted'})}};f.limits=async()=>({images:window.noPics?0:4});marfaState.sample=f});
+const openStyle=async()=>{if(await p.locator('#sheet button:text-is("Use the picture")').isVisible())return;await p.evaluate(()=>{marfaState.sel=null});await p.click('#ctx button:text-matches("^Style( on)?$")')};await openStyle();
+await p.waitForSelector('#sheet button:text-is("Use the picture")');if(process.env.SHOT)await p.screenshot({path:`/tmp/dr/s/st${desk?1:2}.png`});const plain=await p.evaluate(()=>JSON.stringify(Core.save(marfaState.doc)));
+await p.click('#sheet button:text-is("Use the picture")');await p.waitForFunction(()=>marfaState.doc.style&&marfaState.doc.style.v.chunky===.8);
+const s=await p.evaluate(()=>({c:marfaState.doc.parts[0].color,f:marfaState.doc.parts[0].mat.finish,n:calls.map(c=>c.n)}));ok('colour and finish follow',s.c==='#c89050'&&s.f==='wood',JSON.stringify(s));ok('two looks with two pictures each',s.n.join()==='2,2');
+await p.waitForSelector('#sheet input[type=range]');ok('the slider shows the value',await p.locator('#sheet input[type=range]').first().inputValue()>'0');
+await p.evaluate(()=>document.querySelector('#bUndo').click());ok('one step back is the model before',await p.evaluate(()=>JSON.stringify(Core.save(marfaState.doc)))===plain);
+await p.evaluate(()=>{hang=true});await openStyle();await p.click('#sheet button:text-is("Use the picture")');await p.click('#sheet button:text-is("Stop")');await p.waitForSelector('#sheet button:text-is("Use the picture")');ok('stopping changes nothing',await p.evaluate(()=>JSON.stringify(Core.save(marfaState.doc)))===plain);
+await p.evaluate(()=>{hang=false;noPics=true;calls.length=0});await p.click('#sheet button:text-is("Use the picture")');await p.waitForTimeout(300);ok('without pictures it says so',await p.evaluate(()=>!calls.length&&/cannot be sent/.test(document.querySelector('#toast').textContent)));
+ok('no errors',!errs.length,errs.join());await p.context().browser().close().catch(()=>{});}
+console.log(bad?`${bad} BAD`:'all good');process.exit(bad?1:0)})();
