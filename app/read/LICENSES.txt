@@ -33,5 +33,5 @@ LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE A
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-The ready-made head in ../headdata.js is not in this folder. It is derived from the MakeHuman base mesh and targets, released by their
+The ready-made head and body (../headdata.js, ../bodydata.js) are not in this folder. They are derived from the MakeHuman base mesh and targets, released by their
 authors under CC0 1.0: https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md
