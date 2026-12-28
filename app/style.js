@@ -70,7 +70,7 @@ function edges(p, e) { if (!e) return p.C; const o = new Map(); for (const [k, s
 
 /* ---------- on and off ---------- */
 const joined = (doc, r) => { for (const [n, q] of [['Fender', p => p.fan], ['Panels', p => p.skin || p.sit], ['Face', p => p.face], ['Joins', p => p.on]]) if (root[n] && r.doc.parts.some(q)) r = root[n].after(doc, r, { op: 'style' }); return r; }, follow = (a, b) => root.Prints && b.sets && b.sets.some(s => s.print && s.print.spots) ? root.Prints.follow(a, b) : b;
-const KEPT = ['repeat', 'on', 'fan', 'skin', 'sit', 'face', 'sets'];
+const KEPT = ['repeat', 'on', 'fan', 'skin', 'sit', 'face', 'figure', 'sets'];
 function wear(doc, v) {
   if (!doc.parts.length || !KEYS.some(k => v[k])) { const d = { ...doc }; delete d.style; return { doc: d }; }
   const G = plan(doc, v), e = soften(v), now = new Map(), M = new Map(); for (const p of doc.parts) { const m = mapOf(G, p); M.set(p.id, m); now.set(p.id, p.skin || p.fan && (p.fan.on || p.fan.wheel) ? p : { ...p, P: each(p.P, m.f), repeat: m.repeat }); }
