@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use Marfa, please cite it with these details."
+type: software
+title: "Marfa: a touch-first 3D surface modeler for the browser"
+abstract: >-
+  Marfa is a 3D surface modeler that runs in the browser, for fingers as much
+  as for a mouse. Every part is a control cage of quads whose Catmull-Clark
+  limit surface is a bicubic B-spline on its regular faces, so game meshes and
+  STEP files for CAD are read off one surface. A language model can build and
+  change models through the same commands, with or without a screen, and gets
+  measured checks of the result.
+authors:
+  - given-names: Daniel
+    family-names: Sandner
+    orcid: "https://orcid.org/0000-0002-1041-814X"
+version: 0.49.0
+license: Apache-2.0
+repository-code: "https://github.com/sandner-art/marfa"
+keywords:
+  - 3D modeling
+  - subdivision surfaces
+  - Catmull-Clark
+  - B-spline
+  - NURBS
+  - quad mesh
+  - STEP
+  - glTF
+  - language models
+  - browser

@@ -65,6 +65,10 @@ const { doc, errors } = Core.run(Core.newDoc(), [{ op: 'add', shape: 'box', name
 
 The version and its changes are in `app/version.js`, and in the app under the project name.
 
+## Cite
+
+The details for a citation are in [CITATION.cff](CITATION.cff), and GitHub shows them under "Cite this repository".
+
 ## License
 
 [Apache License 2.0](LICENSE). Parts by others:
