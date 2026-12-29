@@ -20,6 +20,6 @@ Some checks use larger models that are not in this repository. Put them in `test
 | `rider-before.json` | the last two checks in `t45` |
 | `lander.jpg` | nothing; `s30` draws a picture of its own instead |
 
-`s42` also reads a picture when the picture reader is there (`node tools/get-reader.js`). Without it, that part is reported as SKIP, and so is `s44`, which checks for a minute that reading a picture sends nothing out.
+`s42` also reads a picture when the picture reader is there (`node tools/get-reader.js`). Without it, that part is reported as SKIP, and so is `s44`, which checks for a minute that reading a picture sends nothing out, and `s58`, which fits a head to a picture of one of Marfa's own heads.
 
 `replay.js` plays a recorded headless run again and shows where the time goes: `node test/replay.js <run folder>`.
