@@ -7,6 +7,7 @@
 const here = new URL('./', self.location.href).href, HEAD = ['face_detector.tflite', 'face_landmarks_detector.tflite', 'geometry_pipeline_metadata_landmarks.binarypb', 'face_blendshapes.tflite'];
 const MEAN = [.485, .456, .406], STD = [.229, .224, .225];
 let face = null, net = null;
+self.Core = self.Core || { V: {} }; importScripts('../headfit.js');
 
 /* the face library reports usage figures to Google every minute. Here only the files of this folder can be asked for, so nothing goes out */
 const ask = self.fetch.bind(self); self.fetch = (what, o) => String(what && what.url || what).startsWith(here) ? ask(what, o) : Promise.reject(new TypeError('The picture reader sends nothing out'));
@@ -53,7 +54,12 @@ function tensor(p, [x0, y0, x1, y1], w, h) {
   }
   return o;
 }
-async function depth(p, box, w, h) { const n = await depthNet(), r = await n.run({ [n.inputNames[0]]: new ort.Tensor('float32', tensor(p, box, w, h), [1, 3, h, w]) }), t = r[n.outputNames[0]], d = t.dims; return { w: d[d.length - 1], h: d[d.length - 2], v: t.data }; }
+async function run(x, w, h) { const n = await depthNet(), r = await n.run({ [n.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, h, w]) }), t = r[n.outputNames[0]], d = t.dims; return { w: d[d.length - 1], h: d[d.length - 2], v: t.data }; }
+const depth = (p, box, w, h) => run(tensor(p, box, w, h), w, h);
+/* a square of the picture between its points, not in steps; beyond its edge the edge goes on */
+function square(p, [x0, y0, s], n) {
+  const o = new Float32Array(3 * n * n), k = s / n, m = Math.max(1, Math.round(k)); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const t = [0, 0, 0]; for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) { const x = Math.max(0, Math.min(p.w - 1.001, x0 + (i + (a + .5) / m) * k - .5)), y = Math.max(0, Math.min(p.h - 1.001, y0 + (j + (b + .5) / m) * k - .5)), u = Math.floor(x), v = Math.floor(y), f = x - u, g = y - v, q = 4 * (v * p.w + u); for (let e = 0; e < 3; e++) t[e] += (p.rgba[q + e] * (1 - f) + p.rgba[q + 4 + e] * f) * (1 - g) + (p.rgba[q + 4 * p.w + e] * (1 - f) + p.rgba[q + 4 * p.w + 4 + e] * f) * g; } for (let e = 0; e < 3; e++) o[e * n * n + j * n + i] = (t[e] / m / m / 255 - MEAN[e]) / STD[e]; } return o;
+}
 function sample(d, u, v) { u = Math.max(0, Math.min(d.w - 1.001, u * d.w - .5)); v = Math.max(0, Math.min(d.h - 1.001, v * d.h - .5)); const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, g = (x, y) => d.v[y * d.w + x]; return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b; }
 
 self.onmessage = async ({ data: p }) => {
@@ -69,6 +75,10 @@ self.onmessage = async ({ data: p }) => {
         P = P.map(q => [...q, sample(d, (q[0] - B[0]) / (B[2] - B[0]), (q[1] - B[1]) / (B[3] - B[1]))]);
       }
       if (P) out.points = P.map(q => q.map(x => Math.round(x * 100) / 100));
+    }
+    if (p.depth !== false) { /* the head alone once more and larger, so that its surface can be read. near: larger is nearer */
+      say('surface'); const e = P ? HeadFit.boxOf(P) : [(p.w - Math.min(p.w, p.h)) / 2, (p.h - Math.min(p.w, p.h)) / 2, Math.min(p.w, p.h), Math.min(p.w, p.h)], n = 384, q = square(p, e, 518), d = await run(q, 518, 518), near = new Float32Array(n * n), rgb = new Uint8ClampedArray(3 * n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { near[j * n + i] = sample(d, (i + .5) / n, (j + .5) / n); for (let c = 0; c < 3; c++) rgb[3 * (j * n + i) + c] = 255 * (q[c * 518 * 518 + Math.min(517, Math.floor((j + .5) * 518 / n)) * 518 + Math.min(517, Math.floor((i + .5) * 518 / n))] * STD[c] + MEAN[c]); }
+      out.head = { box: e, n, near, rgb };
     }
     if (p.depth !== false) {
       say('depth'); const k = 392 / Math.max(p.w, p.h), w = Math.max(1, Math.round(p.w * k / 14)) * 14, h = Math.max(1, Math.round(p.h * k / 14)) * 14, d = await depth(p, [0, 0, p.w, p.h], w, h), q = 112 / Math.max(w, h), W = Math.round(w * q), H = Math.round(h * q), v = []; let lo = Infinity, hi = -Infinity;

@@ -1,0 +1,18 @@
+/* a head takes the form of a face in a picture, all in the page: the picture is one of Marfa's own heads, so the right answer is known */
+if (!require('fs').existsSync(__dirname + '/../app/read/depth_small_q.onnx')) { console.log('SKIP needs the picture reader: node tools/get-reader.js'); process.exit(0); }
+const { open } = require('./shot'); let bad = 0; const ok = (t, x, m) => { if (!x) bad++; console.log(x ? 'ok ' : 'BAD', t, m === undefined ? '' : m); };
+(async () => {
+  const p = await open({ desk: true }); p.setDefaultTimeout(90000); const tap = t => p.locator('#sheet').getByRole('button', { name: t, exact: true }).first().click();
+  const skin = () => p.evaluate(() => { const q = marfaState.doc.parts[0], I = Face.inv(Face.frame(q)), L = Core.limitVerts(q); return Array.from({ length: Face.base().n }, (_, i) => Face.on(I, Core.pt(L, i))); });
+  await p.evaluate(() => { marfa.run([{ op: 'new' }, { op: 'add', shape: 'head', name: 'Truth', style: 'plain', at: [0, 0, 0], jaw: 1, cheeks: .8, nose: .9, nose_width: .8, mouth_width: .6 }]); }); await p.waitForTimeout(900);
+  await p.evaluate(() => { const v = marfaState.view; v.o.yaw = 0; v.o.pitch = 0; v.frame(v.all, false); v.o.d *= .8; v.mode = 'solid'; v.lines = false; marfaState.sel = null; }); const css = await p.addStyleTag({ content: '#stack,#top,#gizmo,#knob,#play,.panel{display:none!important}' }); await p.waitForTimeout(900); const pic = await p.screenshot({ path: '/tmp/dr/w/s58_pic.png' }).catch(() => p.screenshot()); await css.evaluate(e => e.remove());
+  const X = await skin(); await p.evaluate(() => marfa.run([{ op: 'new' }])); await p.waitForTimeout(300); await p.click('[data-m=add]'); await p.waitForTimeout(200); await tap('Face'); await p.waitForTimeout(700); const A = await skin();
+  const [ch] = await Promise.all([p.waitForEvent('filechooser'), tap('Fit to a picture')]), t = Date.now(); await ch.setFiles({ name: 'face.png', mimeType: 'image/png', buffer: pic }); await p.waitForFunction(() => { const h = marfaState.hist.at(-1); return h && h.op === 'face' && h.fit; }); const s = (Date.now() - t) / 1000;
+  const h = await p.evaluate(() => { const h = marfaState.hist.at(-1); return { loops: h.fit.loops && Object.keys(h.fit.loops), depth: !!h.fit.depth, bytes: JSON.stringify(h).length, cross: Solid.crossings(marfaState.doc.parts[0], 5).length }; }); ok('the button uses the lines and the surface', h.loops && h.loops.length > 5 && h.depth, JSON.stringify(h) + ' ' + s + ' s'); ok('clean', h.cross === 0);
+  const B = await skin(), wide = Y => { const e = Y.reduce((m, q) => Math.max(m, q[2]), 0); return Math.max(...Y.filter(q => q[2] > .02 && Math.abs(q[1] + .3) < .04).map(q => Math.abs(q[0]))); }, far = Y => wide(Y).toFixed(3); ok('the jaw goes the right way', Math.abs(wide(B) - wide(X)) < Math.abs(wide(A) - wide(X)), `plain ${far(A)} picture ${far(X)} now ${far(B)}`);
+  await p.waitForTimeout(500); await p.screenshot({ path: '/tmp/dr/w/s58_after.png' }).catch(() => { });
+  const r = p.locator('#shB input[type=range]').first(); await r.fill('1'); await p.waitForTimeout(400); ok('a slider still works', await p.evaluate(() => marfaState.hist.at(-1).op === 'face' && !marfaState.hist.at(-1).fit)); ok('no errors', !p.errs.length, p.errs.join());
+  /* saved and opened again: the same head, without the picture */
+  const same = await p.evaluate(() => { const a = Core.load(JSON.parse(JSON.stringify(marfa.save()))), P = a.parts[0].P, Q = marfaState.doc.parts[0].P; return P.length === Q.length && P.every((x, i) => Math.abs(x - Q[i]) < 1e-3); }); ok('kept in the file', same);
+  await p.shut(); console.log(bad ? bad + ' BAD' : 'all good'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log(e.stack); process.exit(1); });

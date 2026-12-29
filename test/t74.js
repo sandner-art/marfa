@@ -1,5 +1,5 @@
 /* the ends of a body drawn from lines: lines across the back, wells for lamps, a lip */
-const D = __dirname + '/../app/'; for (const n of ['core', 'solid', 'boolean', 'graft', 'relations', 'dims', 'recipes', 'design', 'game', 'joins', 'rig', 'mech', 'decals', 'curved', 'recess', 'print', 'lames', 'headdata', 'face', 'bodydata', 'puppet', 'body', 'skin', 'fender', 'flow', 'fit', 'crease', 'lines', 'light', 'panels', 'palette', 'lowpoly', 'style', 'export', 'bake', 'outline', 'tuck', 'language']) require(D + n + '.js');
+const D = __dirname + '/../app/'; for (const n of ['core', 'solid', 'boolean', 'graft', 'relations', 'dims', 'recipes', 'design', 'game', 'joins', 'rig', 'mech', 'decals', 'curved', 'recess', 'print', 'lames', 'headdata', 'face', 'headfit', 'bodydata', 'puppet', 'body', 'skin', 'fender', 'flow', 'fit', 'crease', 'lines', 'light', 'panels', 'palette', 'lowpoly', 'style', 'export', 'bake', 'outline', 'tuck', 'language']) require(D + n + '.js');
 const assert = require('assert'), C = Core; let bad = 0; const T = (n, f) => { try { f(); console.log('ok  ', n); } catch (e) { bad++; console.log('BAD ', n, e.message); } };
 /* an invented coupe, not one of the pictures */
 const lines = [
