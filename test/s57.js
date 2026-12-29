@@ -1,0 +1,14 @@
+/* The Low-poly view: what it draws, the controls, and that the other views come back */
+const {open}=require('./shot');let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'BAD ',n,x)};
+(async()=>{for(const desk of [true,false]){const p=await open(desk?{desk:true}:{});p.setDefaultTimeout(30000);const w=desk?'computer: ':'phone: ';
+await p.evaluate(()=>marfa.run([{op:'new'},{op:'add',shape:'box',name:'Box',color:'#d1495b',size:[1.4,.8,1.4]},{op:'add',shape:'sphere',name:'Ball',at:[0,.8,0],color:'#58a05c'},{op:'palette',colors:['#8f2f4f','#d1495b','#ef7f72','#2b2d42','#2f6b4f','#58a05c','#a7c957']}]));
+await p.evaluate(()=>document.querySelector('#bView').click());await p.locator('#sheet button',{hasText:'Low-poly'}).click();
+const G=()=>p.evaluate(()=>{const v=marfaState.view;return{on:!!v.lowG,n:v.lowG?v.lowG.children.length:0,hid:[...v.parts.values()].every(x=>!x.g.visible),low:marfaState.doc.low||null,unlit:!!v.lowM&&v.lowM.type==='MeshBasicMaterial'}});
+await p.waitForFunction(()=>marfaState.view.lowG);let s=await G();ok(w+'the light model stands in for the parts',s.on&&s.hid&&s.n===2,JSON.stringify(s));ok(w+'triangles are named',/triangles/.test(await p.textContent('#lowI')));
+await p.locator('#sheet button',{hasText:'Palette shades'}).click();await p.waitForFunction(()=>marfaState.view.lowM&&marfaState.view.lowM.type==='MeshBasicMaterial');s=await G();ok(w+'palette shades',s.low&&s.low.look==='steps'&&s.unlit);
+await p.locator('#sheet input[aria-label="Ink outline"]').evaluate(e=>{e.value=.5;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))});await p.waitForFunction(()=>marfaState.view.lowG&&marfaState.view.lowG.children.length===4);ok(w+'ink outline',(await G()).low.outline===.5);
+ok(w+'every view name fits its button',await p.evaluate(()=>[...document.querySelectorAll('#sheet .seg.fit button')].every(b=>b.scrollWidth<=b.clientWidth)));ok(w+'nothing wider than the sheet',await p.evaluate(()=>{const e=document.querySelector('#sheet');return e.scrollWidth<=e.clientWidth+1}));await p.waitForTimeout(300);await p.screenshot({path:'/tmp/s57_'+(desk?'d':'p')+'.png'});
+await p.evaluate(()=>document.querySelector('#bUndo').click());await p.waitForFunction(()=>marfaState.view.lowG&&marfaState.view.lowG.children.length===2);ok(w+'undo',true);
+await p.evaluate(()=>{const v=document.querySelector('#bView');v.click()});if(await p.locator('#sheet button',{hasText:/^Solid$/}).count()===0)await p.evaluate(()=>document.querySelector('#bView').click());await p.locator('#sheet button',{hasText:/^Solid$/}).click();s=await p.evaluate(()=>{const v=marfaState.view;return !v.lowG&&[...v.parts.values()].every(x=>x.g.visible)});ok(w+'the solid view is back',s);
+ok(w+'no errors',!p.errs.length,p.errs.join());await p.shut()}
+console.log(bad?bad+' FAILED':'all ok');process.exit(bad?1:0)})();
