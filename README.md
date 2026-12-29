@@ -67,6 +67,8 @@ The version and its changes are in `app/version.js`, and in the app under the pr
 
 ## Cite
 
+Marfa is archived on Zenodo: [10.5281/zenodo.25767512](https://doi.org/10.5281/zenodo.25767512). This DOI stands for all versions and leads to the newest one. If a result depends on the version, name the version too.
+
 The details for a citation are in [CITATION.cff](CITATION.cff), and GitHub shows them under "Cite this repository".
 
 ## License
