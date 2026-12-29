@@ -16,7 +16,7 @@ A 3D surface modeler that runs in the browser. It is made for fingers on a phone
 - **Palettes:** a model or a whole set of models keeps to a fixed list of colors: your own exact values, a row grown from a key color, or an approximation of an old machine such as the Commodore 64. The low-poly pack exports light models that share one tiny color texture.
 - **Style:** one form for the whole model, from slim to chunky and from crisp to soft, with ready styles such as Toy and Heroic. Parts stay together, wheels stay round, and the style can be changed or taken off later. Claude can also give the model the style of a picture; that picture is then sent to Claude.
 - **People:** a ready-made adult in simple clothes, all quads, with sliders for build, height and age, a face, hair in locks, brows of single hairs, two hands with fingers and a skeleton that can walk. Every person gets a face of their own, and the baked detail paints living skin, irises, hair strands and, with age, wrinkles.
-- **Puppets and mascots:** a ready-made figure with a large round head, ball nose, toothy grin, soft body and big hands, with gestures, thick hair in several colors and simple clothes. The gestures work for ordinary people too.
+- **Puppets and mascots:** a ready-made figure with a large round head, ball nose, toothy grin, soft body and big hands, with sliders for a face of its own, gestures, thick hair in several colors and simple clothes. The gestures work for ordinary people too.
 - **Export:** quad meshes with UVs, baked textures, detail levels, bones and motions for games (GLB, OBJ), and NURBS STEP files for CAD.
 - **Language models:** a command language in JSON, measured checks of the result, and rules for things such as stairs and hand grips.
 
