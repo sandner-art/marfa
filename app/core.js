@@ -147,10 +147,25 @@ function evaluate(part, L) {
   return { t, pos: limit(t.last, P) };
 }
 function semiDepth(C) { let m = 0; for (const s of C.values()) if (s < INF && s > m) m = s; return m ? Math.min(4, Math.ceil(m) + 1) : 1; }
+/* Only a point on a half-sharp crease, or where a sharp one ends, needs all the levels: every other point already has its exact place after the first. So on a large cage
+   just the faces round those points are refined further, which takes a moment where the whole cage would take many seconds. */
+function limitNear(part, L) {
+  const n = part.P.length / 3, hot = new Uint8Array(n), out = evaluate(part, 1).pos.slice(0, 3 * n); const ends = new Uint8Array(n); for (const [k, s] of part.C) { const a = kA(k), b = kB(k); if (a === b) continue; if (s < INF && s >= .01) hot[a] = hot[b] = 1; if (s > 0) for (const v of [a, b]) if (ends[v] < 2) ends[v]++; } for (let v = 0; v < n; v++) if (ends[v] === 1) hot[v] = 1;
+  const ix = new Int32Array(n).fill(-1), old = []; let fo = [0], fv = []; const at = v => { if (ix[v] < 0) { ix[v] = old.length; old.push(v); } return ix[v]; };
+  for (const f of part.F) if (f.some(v => hot[v])) { for (const v of f) fv.push(at(v)); fo.push(fv.length); }
+  let P = old.flatMap(v => pt(part.P, v)), C = new Map(), nV = old.length; for (const [k, s] of part.C) { const a = ix[kA(k)], b = ix[kB(k)]; if (a >= 0 && b >= 0) C.set(ek(a, b), s); }
+  let lv = buildLevel(Uint32Array.from(fo), Uint32Array.from(fv), nV, C);
+  for (let l = 0; l < L; l++) {
+    const Q = evalLevel(lv, P, new Float64Array(3 * (lv.nV + lv.nF + lv.nE))), c = childFaces(lv), cs = childSharp(lv), re = new Int32Array(Q.length / 3).fill(-1); for (let i = 0; i < old.length; i++) re[i] = i;
+    let m = old.length; const q = [], R = P.length ? Array.from(Q.subarray(0, 3 * m)) : []; for (let f = 0; f < c.par.length; f++) { const v = c.fv[4 * f]; if (v >= old.length || !hot[old[v]]) continue; for (let i = 0; i < 4; i++) { const w = c.fv[4 * f + i]; if (re[w] < 0) { re[w] = m++; R.push(Q[3 * w], Q[3 * w + 1], Q[3 * w + 2]); } q.push(re[w]); } }
+    const C2 = new Map(); for (const [k, s] of cs) { const a = re[kA(k)], b = re[kB(k)]; if (a >= 0 && b >= 0) C2.set(ek(a, b), s); } P = R; lv = buildLevel(Uint32Array.from({ length: q.length / 4 + 1 }, (_, i) => 4 * i), Uint32Array.from(q), m, C2);
+  }
+  const S = limit(lv, P); old.forEach((v, i) => { if (hot[v]) for (let d = 0; d < 3; d++) out[3 * v + d] = S[3 * i + d]; }); return out;
+}
 const lvc = new WeakMap();
 function limitVerts(part) { // where each cage vertex lands on the surface
   const c = lvc.get(part.P); if (c && c.F === part.F && c.C === part.C) return c.r;
-  let r = evaluate(part, semiDepth(part.C)).pos.subarray(0, part.P.length); lvc.set(part.P, { F: part.F, C: part.C, r }); return r;
+  const L = semiDepth(part.C); let r = L > 1 && part.F.length * 4 ** L > 2e4 ? limitNear(part, L) : evaluate(part, L).pos.subarray(0, part.P.length); lvc.set(part.P, { F: part.F, C: part.C, r }); return r;
 }
 /* normals with splits along sharp edges; returns render slots */
 function slots(t) {
@@ -245,7 +260,7 @@ function transformVerts(p, vs, T, sym) {
 /* How far the surface follows when these cage vertices move together (1 = fully). */
 function follow(p, vs) {
   const Q = new Float64Array(p.P.length); for (const v of vs) Q[3 * v] = 1;
-  const r = evaluate({ P: Q, F: p.F, C: p.C }, semiDepth(p.C)).pos; let s = 0; for (const v of vs) s += r[3 * v]; return Math.max(.25, s / vs.length);
+  const r = limitVerts({ P: Q, F: p.F, C: p.C }); let s = 0; for (const v of vs) s += r[3 * v]; return Math.max(.25, s / vs.length);
 }
 
 /* ---------- part operations ---------- */
@@ -1016,13 +1031,17 @@ function seamOf(c, tools) {
 }
 /* The grid cannot hold a part that is thinner than its cells, and could then leave out its end or all of it. So the result has to reach as far
    as the parts did. Otherwise a finer grid gets one try, and after that the real reason is told. */
+const SLOW = 4e4; /* a join that takes longer than this is refused, because the page waits for it */
 function whole(a, tools, o, grid, why) {
   if (o.mode !== 'join') return grid(); const box = p => bounds(limitVerts(p)), parts = [a, ...tools], B = parts.map(box), tool = Math.max(...B.slice(1).flatMap(b => b.size)), names = [...new Set(tools.map(t => t.name))].join('", "');
   const short = g => { const r = bounds(limitVerts({ P: g.P, F: g.F, C: g.C })); let m = 0; for (let d = 0; d < 3; d++) { m = Math.max(m, Math.max(...B.map(b => b.max[d])) - r.max[d], r.min[d] - Math.min(...B.map(b => b.min[d]))); } return m > .015 * tool ? m : 0; };
+  /* a part about as thin as one cell of the finest grid can come out in lumps: its own surface, where it is clear of the rest, has to be there again */
+  const S = Math.max(...[0, 1, 2].map(d => Math.max(...B.map(b => b.max[d])) - Math.min(...B.map(b => b.min[d])))), far = (A, p) => { try { return A.near(p).d; } catch (e) { return 1e9; } }, ragged = g => { const G = root.Graft && root.Graft._, D = root.Solid; if (!G || !D) return 0; const near = B.slice(1).map(b => Math.min(...b.size)).filter(t => t * 72 <= 1.5 * S && t > 1e-9); if (!near.length) return 0; const R = D.index(root.Boolean3.solid({ P: g.P, F: g.F, C: g.C }, 1), .5 * S / 72), th = Math.min(...near), W = (o.width || 0) * .5; let w = 0;
+    parts.forEach((t, i) => { const own = i ? Math.min(...B[i].size) : th; if (own * 72 > 1.5 * S || own < 1e-9) return; const others = i ? [G.surface(a)] : tools.map(x => G.surface(x)), q = evaluate(t, 1).pos, n = q.length / 3, st = i ? Math.max(1, Math.floor(n / 500)) : Math.max(1, Math.floor(n / 4000)); let all = 0, off = 0; for (let v = 0; v < n; v += st) { const p = pt(q, v); const ds = others.map(A => A.inside(p) ? 0 : far(A, p)), m = Math.min(...ds); if (m < W + .15 * own) continue; all++; const r = R(p); if (!r || r.d > .3 * own) off++; } if (all > 5) w = Math.max(w, off / all * (i ? 1 : 6)); /* the body is large, so a torn edge on it is a small share */ }); return w; };
   const say = what => fail(`"${names}" is too thin to be joined here${what}. ${why ? 'A clean seam was not possible either: ' + why + '. ' : ''}${o.seam === 'soft' && o.width > .4 * Math.min(...B.slice(1).flatMap(b => b.size)) ? 'Make' : 'Try a soft seam with a larger blend, make'} it thicker, move its end further in, or keep it as a part of its own`);
   const inside = () => { const G = root.Graft, S = G && G._ ? G._.surface(a) : null; return !!S && tools.some(t => { const L = limitVerts(t); for (let i = 0; i < L.length / 3; i++) if (S.inside(pt(L, i))) return true; return false; }); };
-  let g = null, lost = 0, err = null; for (const d of [0, 72]) { if (d && num(o.detail, 28) >= d) break; try { g = grid(d); lost = short(g); if (!lost) return g; err = null; } catch (e) { err = e; if (!/not touch the rest|small bits/.test(e.message) || !inside()) throw e; } }
-  if (err) say(', because the grid that rebuilds the shape would lose it'); say(`: ${+lost.toFixed(2)} of its length would be lost`);
+  let g = null, lost = 0, rag = 0, err = null; const t0 = Date.now(); for (const d of [0, 72]) { if (d && (num(o.detail, 28) >= d || Date.now() - t0 > SLOW / 2)) break; try { g = grid(d); lost = short(g); if (!lost) { rag = ragged(g); if (rag < .15) return g; } err = null; } catch (e) { err = e; if (!/not touch the rest|small bits/.test(e.message) || !inside()) throw e; } }
+  if (err) say(', because the grid that rebuilds the shape would lose it'); if (!lost) say(', because it would come out ragged'); say(`: ${+lost.toFixed(2)} of its length would be lost`);
 }
 function unite(a, tools, o) {
   const G = root.Graft, grid = (seam, detail) => root.Boolean3.combine(a, tools, { ...o, detail: detail || o.detail, blend: seam === 'crisp' ? 0 : o.width }); let g = null, why = null; if (G && !o.rebuild) try { g = G.graft(a, tools, o); } catch (e) { why = e.message; }
@@ -1098,6 +1117,7 @@ function uname(doc, n) { n = String(n).slice(0, 40); let m = n, i = 2; while (do
 /* Runs one command. Returns a new document; the old one is untouched, so undo keeps references. */
 function apply(doc, c) { // fixed dimensions hold through every command
   if (c && c.op === 'style') return (root.Style || fail('Styles are not loaded')).command(doc, c);
+  if (c && c.op === 'move' && c.part !== undefined && c.by !== undefined && !Object.keys(c).some(k => !/^(op|part|by|why|name)$/.test(k)) && !(doc.last && doc.last.id === findPart(doc, c.part).id)) c = { op: 'place', part: c.part, move: c.by }; /* no faces named and none in hand: the whole part is meant */
   if (root.Body && (c.op === 'place' || c.op === 'remove' || c.op === 'duplicate')) c = root.Body.together(doc, c); const r = applyOne(doc, c); if (root.Prints && r.doc.parts.some(p => p.sets && p.sets.some(s => s.print && s.print.spots))) r.doc = { ...r.doc, parts: r.doc.parts.map(p => { const o = doc.parts.find(q => q.id === p.id) || (c.op === 'mirror' || c.op === 'duplicate') && doc.parts.find(q => q.F.length === p.F.length && q.P.length === p.P.length && p.name.startsWith(q.name)); return o ? root.Prints.follow(o, p) : p; }) }; // sprayed places go with their part
   const h = hold(doc, r, c); return h.doc.palette && root.Palette ? root.Palette.after(h) : h;
 }
@@ -1164,7 +1184,7 @@ function applyOne(doc, c) {
     const even = q => { const M = mirrorMap(q.P); for (let i = 0; i < q.P.length / 3; i++) if (M(i) < 0) return false; return true; }, sa = (c.mirror === undefined ? doc.sym : !!c.mirror) && even(a), all = tools.map(t => SH().of(t)), sa_ = all.slice(); let sym = sa; const amid = t => { const b = bounds(t.P); return Math.abs(b.min[0] + b.max[0]) < .1 * b.size[0]; }; if (sa && c.mirror === undefined && sa_.some(t => amid(t) && !even(t))) sym = false; if (sym) for (const t of sa_) if (!even(t)) { const m = clone(t); for (let i = 0; i < m.P.length; i += 3) m.P[i] = -m.P[i]; m.F = m.F.map(f => f.slice().reverse()); m.twin = sa_.indexOf(t); all.push(m); }
     const opt = { mode: c.mode || 'join', ...seamOf(c, tools), detail: num(c.detail, 28), sharp: num(c.sharp, 10), sym, rebuild: c.rebuild === true, woven: !!c.woven, quick: c.woven === 'quick' }; let live = null, why = null;
     if (a.shell) { // work on the outside only and let the wall follow, so it stays live and even
-      for (const soft of c.woven ? [false] : [false, true]) if (!live) try { const lid = t => ({ ...t, lid: true }), T = opt.mode === 'cut' ? all : tools.map(t => t.shell ? lid(t) : t).concat(all.slice(tools.length)), g = unite(lid(a), T, { ...opt, soft, ...(opt.mode === 'cut' ? { seam: 'crisp', width: 0 } : {}) }), p = { ...a, P: g.P, F: [], C: g.C }; g.F.forEach((f, i) => { const l = g.labs[i]; if (!B.isLid(l) && !(opt.mode === 'cut' && B.isTool(l))) p.F.push(f); }); if (!p.F.length) fail('Nothing would be left of the part'); compact(p); const E = adj(p.F).E; for (const k of [...p.C.keys()]) if (E.get(k).length === 1) p.C.delete(k); check(p); carryByPlace(a, p); p.labs = g.F.map((_, i) => g.labs[i]).filter(l => !B.isLid(l) && !(opt.mode === 'cut' && B.isTool(l))); if (c.woven) addSolid(p, p.labs.map((l, i) => l >= 1e6 && !(tools[Math.floor(l / 1e6) - 1] || {}).shell ? i : -1).filter(i => i >= 0)); if (typeof c.calm === 'function') p.P = c.calm(p, p.labs); const x = SH().inspect(typeof c.skin === 'function' ? c.skin(p) : p); if (!x.ok) fail(x.folded ? 'The wall is too thick for the new shape. Make it thinner' : 'The wall would run through itself in a tight spot. Make it thinner, or raise Detail'); if (c.woven) exact(a, p, p.labs); live = { labs: p.labs, P: p.P, F: p.F, C: p.C, shell: a.shell, sets: p.sets, recent: p.recent, info: { ...g.info, pieces: x.pieces, volume: x.volume, cavity: 0, live: true } }; } catch (e) { why = why || e; }
+      for (const soft of c.woven ? [false] : [false, true]) if (!live) try { const lid = t => ({ ...t, lid: true }), T = opt.mode === 'cut' ? all : tools.map(t => t.shell ? lid(t) : t).concat(all.slice(tools.length)), g = unite(lid(a), T, { ...opt, soft, ...(opt.mode === 'cut' ? { seam: 'crisp', width: 0 } : {}) }), p = { ...a, P: g.P, F: [], C: g.C }; g.F.forEach((f, i) => { const l = g.labs[i]; if (!B.isLid(l) && !(opt.mode === 'cut' && B.isTool(l))) p.F.push(f); }); if (!p.F.length) fail('Nothing would be left of the part'); compact(p); const E = adj(p.F).E; for (const k of [...p.C.keys()]) if (E.get(k).length === 1) p.C.delete(k); check(p); carryByPlace(a, p); p.labs = g.F.map((_, i) => g.labs[i]).filter(l => !B.isLid(l) && !(opt.mode === 'cut' && B.isTool(l))); if (c.woven) addSolid(p, p.labs.map((l, i) => l >= 1e6 && !(tools[Math.floor(l / 1e6) - 1] || {}).shell ? i : -1).filter(i => i >= 0)); if (typeof c.calm === 'function') p.P = c.calm(p, p.labs); const x = SH().inspect(typeof c.skin === 'function' ? c.skin(p) : p); if (!x.ok) fail(x.folded ? 'The wall is too thick for the new shape. Make it thinner' : 'The wall would run through itself in a tight spot. Make it thinner, or raise Detail'); if (c.woven) exact(a, p, p.labs); live = { labs: p.labs, P: p.P, F: p.F, C: p.C, shell: a.shell, sets: p.sets, recent: p.recent, info: { ...g.info, pieces: x.pieces, volume: x.volume, cavity: 0, live: true } }; } catch (e) { if (/come out ragged/.test(e.message)) throw e; why = why || e; }
     }
     if (why && !live && c.woven) throw why; if (why && !live && Math.max(...bounds(a.P).size) / a.shell.t > 30) throw why;
     const g = live || unite(SH().of(a), all, opt), p = { ...a, shell: g.shell || null, P: g.P, F: g.F, C: g.C }; if (live) { p.sets = live.sets; p.recent = live.recent; } else { carryByPlace(a, p); p.sets = p.sets.filter(s => s.name !== SOLID); if (c.woven && !a.shell) exact(a, p, g.labs); } if (g.labs && g.labs.length === p.F.length) { nameAreas(p, g.labs, tools, opt.mode); if (opt.mode === 'join' && root.Game && c.looks !== false) for (const t of tools) { if (t.color === a.color && JSON.stringify(t.mat || null) === JSON.stringify(a.mat || null)) continue; const k = tools.indexOf(t) + 1, own = []; g.labs.forEach((l, i) => { const q = all[Math.floor(l / 1e6) - 1]; if (q === all[k - 1] || q && q.twin === k - 1) own.push(i); }); if (own.length && own.length < p.F.length) root.Game.setMat(p, own, { ...(t.mat || { finish: 'plain' }), color: t.color }); } } set(p); if (!c.keep) { d.parts = d.parts.filter(q => !used.has(q.id)); } d.last = null; return { doc: d, sel: { part: p.id }, info: g.info ? { ...g.info, ...(c.woven ? { labs: g.labs } : {}), uneven: sa && !!g.info.woven && !even(p) } : g.info };
