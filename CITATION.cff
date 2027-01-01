@@ -15,7 +15,7 @@ authors:
     orcid: "https://orcid.org/0000-0002-1041-814X"
 # this DOI stands for all versions and leads to the newest one
 doi: 10.5281/zenodo.25767512
-version: 0.49.0
+version: 0.50.0
 license: Apache-2.0
 repository-code: "https://github.com/sandner-art/marfa"
 keywords:

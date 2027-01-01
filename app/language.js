@@ -231,9 +231,23 @@ function reader() {
   let i = -1, plan = null, dead = false; return text => { const out = []; if (plan === null) { const m = /"plan"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(text); if (m) try { plan = JSON.parse(m[1]); } catch (e) { plan = ''; } } if (i < 0) { const m = /"commands"\s*:\s*\[/.exec(text); if (m) i = m.index + m[0].length; }
     while (i >= 0 && !dead) { while (/[\s,]/.test(text[i] || '')) i++; if (text[i] !== '{') { if (text[i]) dead = true; break; } let d = 0, q = false, j = i, end = -1; for (; j < text.length; j++) { const c = text[j]; if (q) { if (c === '\\') j++; else if (c === '"') q = false; } else if (c === '"') q = true; else if (c === '{' || c === '[') d++; else if ((c === '}' || c === ']') && --d === 0) { end = j; break; } } if (end < 0) break; try { out.push(JSON.parse(text.slice(i, end + 1))); } catch (e) { dead = true; break; } i = end + 1; } return { commands: out, plan }; };
 }
+/* A model sometimes forgets one bracket of a long answer, writes one too many, or leaves a comma before a closing one. One such slip is mended:
+   every place for it is tried, from the spot where reading failed backwards, and the answer counts only if all of it can then be read and every
+   command has its "op". Anything more than one slip is a broken answer. */
+function mend(t) {
+  const end = t.lastIndexOf('```'); t = (end > 0 ? t.slice(0, end) : t).trim(); let q = false, keys = 0; const at = [], cut = [];
+  for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '\\') i++; else if (c === '"') q = false; } else if (c === '"') q = true; else if (c === ':') keys++; else if (/[,{}[\]]/.test(c)) { at.push(i); if (c === ',' && /^\s*[}\]]/.test(t.slice(i + 1, i + 200))) cut.push(i); } }
+  for (const i of cut.reverse()) { t = t.slice(0, i) + t.slice(i + 1); for (let k = at.length - 1; k >= 0 && at[k] >= i; k--) at[k] === i ? at.splice(k, 1) : at[k]--; }
+  const list = v => Array.isArray(v) ? v : v && Array.isArray(v.commands) ? v.commands : v && v.op ? [v] : null, count = v => !v || typeof v !== 'object' ? 0 : Array.isArray(v) ? v.reduce((n, x) => n + count(x), 0) : Object.values(v).reduce((n, x) => n + 1 + count(x), 0), /* two things run together would share a key, and one of them be lost */ good = x => { try { const v = JSON.parse(x), l = list(v); return l && l.length && l.every(c => c && typeof c.op === 'string') && count(v) === keys && !(v.commands && Object.keys(v).some(k => !/^(plan|say|commands|notes?|why|thoughts?|done)$/.test(k))) ? v : null; } catch (e) { return null; } };
+  let v = good(t); if (v) return v; if (at.length > 6000) return null; /* the first bracket that does not fit its partner: the slip is there or before it */
+  const open = []; let bad = at.length - 1; for (let k = 0; k < at.length; k++) { const c = t[at[k]]; if (c === '{' || c === '[') open.push(c); else if (c !== ',' && open.pop() !== (c === '}' ? '{' : '[')) { bad = k; break; } }
+  for (const b of ']}') { v = good(t + b); if (v) return v; }
+  for (let k = bad; k >= 0 && k > bad - 1500; k--) { const i = at[k], a = t.slice(0, i), z = t.slice(i); for (const b of ']}') { v = good(a + b + z); if (v) return v; } if (t[i] !== ',') { v = good(a + z.slice(1)); if (v) return v; } }
+  return null;
+}
 function parse(text) { // accepts bare JSON, fenced JSON, or an array of commands
   const s = String(text); const i = s.search(/[\[{]/); if (i < 0) throw new Error('No commands found in that text'); let d = 0, q = false, j = i; for (; j < s.length; j++) { const c = s[j]; if (q) { if (c === '\\') j++; else if (c === '"') q = false; } else if (c === '"') q = true; else if (c === '{' || c === '[') d++; else if ((c === '}' || c === ']') && --d === 0) break; }
-  let v; try { v = JSON.parse(s.slice(i, j + 1)); } catch (e) { throw new Error('The commands are not valid JSON'); } if (Array.isArray(v)) v = { commands: v }; if (v.op) v = { commands: [v] }; if (!Array.isArray(v.commands)) throw new Error('No "commands" list found'); return { say: typeof v.say === 'string' ? v.say : '', plan: typeof v.plan === 'string' ? v.plan : '', commands: v.commands };
+  let v; try { v = JSON.parse(s.slice(i, j + 1)); } catch (e) { v = mend(s.slice(i)); if (!v) throw new Error('The commands are not valid JSON: ' + e.message); } if (Array.isArray(v)) v = { commands: v }; if (v.op) v = { commands: [v] }; if (!Array.isArray(v.commands)) throw new Error('No "commands" list found'); return { say: typeof v.say === 'string' ? v.say : '', plan: typeof v.plan === 'string' ? v.plan : '', commands: v.commands };
 }
 root.Language = { salvage, outline, refs, caption, reader, GUIDE, FORMAT, CHECK, describe, parse, checks, idle, seamNote, NEAR };
 if (typeof module !== 'undefined') module.exports = root.Language;

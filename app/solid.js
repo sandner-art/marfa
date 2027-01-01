@@ -37,7 +37,8 @@ function ease(s0) {
   } return null;
 }
 const depth = cr => { let m = 0; for (const s of cr.values()) if (s < INF && s > m) m = s; return m ? Math.min(4, Math.ceil(m) + 1) : 1; };
-function sectors(p, L) { // where each cage point lands, and the normal of every smooth side that meets there
+function sectors(p, L) { // where each cage point lands, and the normal of every smooth side that meets there. A very dense cage is close to its surface already, so it needs fewer levels
+  while (L > 1 && p.F.length * 4 ** L > 4e5) L--;
   const { t, pos } = C.evaluate(p, L), { slot } = C.slots(t), nor = C.normals(t, pos), fv = t.last.fv, n = pos.length / 3, N = Array.from({ length: n }, () => []), seen = new Set();
   for (let i = 0; i < fv.length; i++) if (fv[i] < n && !seen.has(slot[i])) { seen.add(slot[i]); N[fv[i]].push(pt(nor, slot[i])); } return { t, pos, N };
 }
@@ -110,7 +111,7 @@ function buildOn(part) {
   const Nf = Array.from({ length: NS }, (_, v) => sharpV[v] && h.N[v].length ? h.N[v] : a.N[v]);
   if (fine) for (const [k, l] of E) if (l.length === 1) { const c = tables2(part, Ls).get(k); c.forEach((v, i) => { const d = V.norm(V.sub(pt(a.pos, c[Math.min(c.length - 1, i + 1)]), pt(a.pos, c[Math.max(0, i - 1)]))), g = Nf[v][0]; if (g) Nf[v] = Nf[v].concat([V.norm(V.cross(d, g))]); W[v] = Math.max(W[v], 3); }); } // the rim must not slide along the wall
   if (fine) { for (let i = 0; i < n; i++) W[i] = 2; if (h) for (const [k] of cr) if (sharpV[kA(k)]) W[kA(k)] = 4; q.P = solveFit(fitter(part.F, cr, n, Ls), n, T, Nf, W, q.P); }
-  else { const held = untangle(part, a, T, Math.abs(t)); q.P = Array.from(part.P, (x, i) => x + T[i] - a.pos[i]); const L = depth(cr); for (let it = 0; it < 10; it++) { const r = C.evaluate(q, L).pos; let e = 0; q.P = q.P.map((x, i) => { const v = (i / 3) | 0; if (held[v]) return it ? x + (T[i] - r[i]) * .15 : T[i]; const d = T[i] - r[i]; e = Math.max(e, Math.abs(d)); return x + d; }); if (e < 1e-6) break; } }
+  else { const held = untangle(part, a, T, Math.abs(t)); q.P = Array.from(part.P, (x, i) => x + T[i] - a.pos[i]); for (let it = 0; it < 10; it++) { const r = C.limitVerts(q); let e = 0; q.P = q.P.map((x, i) => { const v = (i / 3) | 0; if (held[v]) return it ? x + (T[i] - r[i]) * .15 : T[i]; const d = T[i] - r[i]; e = Math.max(e, Math.abs(d)); return x + d; }); if (e < 1e-6) break; } }
   const flip = f => f.slice().reverse(), up = f => f.map(v => v + n), F = out ? part.F.map(flip).concat(part.F.map(up)) : part.F.concat(part.F.map(f => flip(up(f)))), K = new Map(part.C), owner = []; cr.forEach((s, k) => K.set(ek(kA(k) + n, kB(k) + n), s));
   const cnt = new Uint16Array(n); for (const f of part.F) for (const v of f) cnt[v]++;
   const top = new Float32Array(n); for (const [k, s] of part.C) if (kA(k) === kB(k)) top[kA(k)] = INF; else if (E.get(k) && E.get(k).length === 2) for (const v of [kA(k), kB(k)]) top[v] = Math.max(top[v], s, 0); // a crease that runs into an opening carries on across the rim
